@@ -1,5 +1,8 @@
 target/
 !.mvn/wrapper/maven-wrapper.jar
+
+### Локальные настройки подключения к БД ###
+src/main/resources/db.properties
 !**/src/main/**/target/
 !**/src/test/**/target/
 .kotlin
