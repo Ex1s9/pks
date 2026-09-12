@@ -10,7 +10,7 @@ import java.sql.SQLException;
 
 public class RoleRepository {
 
-    public Role findById(int id) throws SQLException {
+    public static Role findById(int id) throws SQLException {
 
         String sql = "SELECT id, name FROM Role WHERE id = ?";
 
