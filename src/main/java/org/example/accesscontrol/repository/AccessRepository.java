@@ -1,0 +1,149 @@
+package org.example.accesscontrol.repository;
+
+import org.example.accesscontrol.model.Access;
+import org.example.accesscontrol.util.DatabaseConnection;
+
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+public class AccessRepository {
+
+    public Access findById(int id) throws SQLException {
+        String sql = "SELECT id, user_id, zone_id, expires_at FROM access WHERE id = ?";
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            statement.setInt(1, id);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    return mapAccess(resultSet);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public List<Access> findAll() throws SQLException {
+        String sql = "SELECT id, user_id, zone_id, expires_at FROM access ORDER BY id";
+        List<Access> accesses = new ArrayList<>();
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql);
+                ResultSet resultSet = statement.executeQuery()
+        ) {
+            while (resultSet.next()) {
+                accesses.add(mapAccess(resultSet));
+            }
+        }
+
+        return accesses;
+    }
+
+    public List<Access> findByUserId(int userId) throws SQLException {
+        String sql = "SELECT id, user_id, zone_id, expires_at FROM access WHERE user_id = ? ORDER BY id";
+        List<Access> accesses = new ArrayList<>();
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            statement.setInt(1, userId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    accesses.add(mapAccess(resultSet));
+                }
+            }
+        }
+
+        return accesses;
+    }
+
+    public Access save(int userId, int zoneId, int requestId, LocalDate expiresAt) throws SQLException {
+        String sql = "INSERT INTO access (user_id, zone_id, request_id, expires_at) "
+                + "VALUES (?, ?, ?, ?) "
+                + "RETURNING id, user_id, zone_id, expires_at";
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            statement.setInt(1, userId);
+            statement.setInt(2, zoneId);
+            statement.setInt(3, requestId);
+            setDate(statement, 4, expiresAt);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    return mapAccess(resultSet);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public boolean existsActiveAccess(int userId, int zoneId) throws SQLException {
+        String sql = "SELECT 1 "
+                + "FROM access "
+                + "WHERE user_id = ? "
+                + "AND zone_id = ? "
+                + "AND (expires_at IS NULL OR expires_at >= CURRENT_DATE)";
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            statement.setInt(1, userId);
+            statement.setInt(2, zoneId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next();
+            }
+        }
+    }
+
+    public boolean deleteById(int id) throws SQLException {
+        String sql = "DELETE FROM access WHERE id = ?";
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            statement.setInt(1, id);
+            return statement.executeUpdate() > 0;
+        }
+    }
+
+    private Access mapAccess(ResultSet resultSet) throws SQLException {
+        Date expiresAt = resultSet.getDate("expires_at");
+
+        return new Access(
+                resultSet.getInt("id"),
+                resultSet.getInt("user_id"),
+                resultSet.getInt("zone_id"),
+                expiresAt == null ? null : expiresAt.toLocalDate()
+        );
+    }
+
+    private void setDate(PreparedStatement statement, int index, LocalDate value) throws SQLException {
+        if (value == null) {
+            statement.setNull(index, Types.DATE);
+            return;
+        }
+
+        statement.setDate(index, Date.valueOf(value));
+    }
+}
