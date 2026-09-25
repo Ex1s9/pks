@@ -2,11 +2,11 @@ package org.example.accesscontrol.model;
 
 public class Request {
     private int id;
-    private String status;
+    private RequestStatus status;
     private int to_who;
     private int from_who;
 
-    public Request(int id, String status, int to_who, int from_who){
+    public Request(int id, RequestStatus status, int to_who, int from_who){
         this.id = id;
         this.status = status;
         this.to_who = to_who;
@@ -16,7 +16,7 @@ public class Request {
     public int getId(){
         return id;
     }
-    public String getStatus(){
+    public RequestStatus getStatus(){
         return status;
     }
     public int getTo_who(){

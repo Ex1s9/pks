@@ -16,7 +16,7 @@ import java.util.List;
 public class AccessRepository {
 
     public Access findById(int id) throws SQLException {
-        String sql = "SELECT id, user_id, zone_id, expires_at FROM access WHERE id = ?";
+        String sql = "SELECT id, user_id, zone_id, request_id, expires_at FROM access WHERE id = ?";
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
@@ -35,7 +35,7 @@ public class AccessRepository {
     }
 
     public List<Access> findAll() throws SQLException {
-        String sql = "SELECT id, user_id, zone_id, expires_at FROM access ORDER BY id";
+        String sql = "SELECT id, user_id, zone_id, request_id, expires_at FROM access ORDER BY id";
         List<Access> accesses = new ArrayList<>();
 
         try (
@@ -52,7 +52,7 @@ public class AccessRepository {
     }
 
     public List<Access> findByUserId(int userId) throws SQLException {
-        String sql = "SELECT id, user_id, zone_id, expires_at FROM access WHERE user_id = ? ORDER BY id";
+        String sql = "SELECT id, user_id, zone_id, request_id, expires_at FROM access WHERE user_id = ? ORDER BY id";
         List<Access> accesses = new ArrayList<>();
 
         try (
@@ -74,7 +74,7 @@ public class AccessRepository {
     public Access save(int userId, int zoneId, int requestId, LocalDate expiresAt) throws SQLException {
         String sql = "INSERT INTO access (user_id, zone_id, request_id, expires_at) "
                 + "VALUES (?, ?, ?, ?) "
-                + "RETURNING id, user_id, zone_id, expires_at";
+                + "RETURNING id, user_id, zone_id, request_id, expires_at";
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
@@ -84,6 +84,27 @@ public class AccessRepository {
             statement.setInt(2, zoneId);
             statement.setInt(3, requestId);
             setDate(statement, 4, expiresAt);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    return mapAccess(resultSet);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public Access updateExpiresAt(int id, LocalDate expiresAt) throws SQLException {
+        String sql = "UPDATE access SET expires_at = ? WHERE id = ? "
+                + "RETURNING id, user_id, zone_id, request_id, expires_at";
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            setDate(statement, 1, expiresAt);
+            statement.setInt(2, id);
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
@@ -134,6 +155,7 @@ public class AccessRepository {
                 resultSet.getInt("id"),
                 resultSet.getInt("user_id"),
                 resultSet.getInt("zone_id"),
+                resultSet.getInt("request_id"),
                 expiresAt == null ? null : expiresAt.toLocalDate()
         );
     }

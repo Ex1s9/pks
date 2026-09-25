@@ -2,12 +2,12 @@ package org.example.accesscontrol.model;
 
 public class AppUser {
     private int id;
-    private int role_id;
+    private int roleId;
     private String fio;
 
-    public AppUser(int id, int role_id, String fio){
+    public AppUser(int id, int roleId, String fio){
         this.id = id;
-        this.role_id = role_id;
+        this.roleId = roleId;
         this.fio = fio;
     }
 
@@ -16,7 +16,7 @@ public class AppUser {
     }
 
     public int getRoleId(){
-        return role_id;
+        return roleId;
     }
 
     public String getFio(){

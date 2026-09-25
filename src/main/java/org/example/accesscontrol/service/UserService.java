@@ -1,68 +1,94 @@
 package org.example.accesscontrol.service;
 
+import org.example.accesscontrol.exception.BusinessException;
+import org.example.accesscontrol.exception.EntityNotFoundException;
 import org.example.accesscontrol.model.AppUser;
-import org.example.accesscontrol.model.Role;
-import org.example.accesscontrol.repository.RoleRepository;
+import org.example.accesscontrol.repository.UserRepository;
+import org.example.accesscontrol.util.SqlErrors;
 
 import java.sql.SQLException;
 import java.util.List;
 
 public class UserService {
-    private final UserRepository userRepository;
-    private final RoleRepository roleRepository;
 
-    public UserService(UserRepository userRepository, RoleRepository roleRepository) {
+    private static final int MAX_FIO_LENGTH = 50;
+
+    private final UserRepository userRepository;
+    private final RoleService roleService;
+
+    public UserService(UserRepository userRepository, RoleService roleService) {
         this.userRepository = userRepository;
-        this.roleRepository = roleRepository;
+        this.roleService = roleService;
     }
 
     public AppUser findById(int id) throws SQLException {
-        return requireUser(id);
-    }
-
-    public List<AppUser> getAllUsers() throws SQLException {
-        return userRepository.getAllUsers();
-    }
-
-    public AppUser createUser(int roleId, String fio) throws SQLException {
-        requireRole(roleId);
-        requireFio(fio);
-        return userRepository.createUser(roleId, fio);
-    }
-
-    public AppUser updateUser(int id, int roleId, String fio) throws SQLException {
-        requireUser(id);
-        requireRole(roleId);
-        requireFio(fio);
-        return userRepository.updateUser(id, roleId, fio);
-    }
-
-    public void deleteUser(int id) throws SQLException {
-        requireUser(id);
-        userRepository.deleteUser(id);
-    }
-
-    private AppUser requireUser(int id) throws SQLException {
         AppUser user = userRepository.findById(id);
         if (user == null) {
-            throw new IllegalArgumentException("User with id " + id + " not found");
+            throw new EntityNotFoundException("User with id " + id + " not found");
         }
         return user;
     }
 
-    private void requireRole(int roleId) throws SQLException {
-        Role role = roleRepository.findById(roleId);
-        if (role == null) {
-            throw new IllegalArgumentException("Role with id " + roleId + " not found");
+    public List<AppUser> findAll() throws SQLException {
+        return userRepository.findAll();
+    }
+
+    public List<AppUser> findByRoleId(int roleId) throws SQLException {
+        roleService.findById(roleId);
+        return userRepository.findByRoleId(roleId);
+    }
+
+    public AppUser create(int roleId, String fio) throws SQLException {
+        roleService.findById(roleId);
+        String normalizedFio = requireFio(fio);
+
+        try {
+            return userRepository.save(roleId, normalizedFio);
+        } catch (SQLException e) {
+            if (SqlErrors.isForeignKeyViolation(e)) {
+                throw new EntityNotFoundException("Role with id " + roleId + " not found", e);
+            }
+            throw e;
         }
     }
 
-    private void requireFio(String fio) {
+    public AppUser update(int id, int roleId, String fio) throws SQLException {
+        findById(id);
+        roleService.findById(roleId);
+        String normalizedFio = requireFio(fio);
+
+        try {
+            return userRepository.update(id, roleId, normalizedFio);
+        } catch (SQLException e) {
+            if (SqlErrors.isForeignKeyViolation(e)) {
+                throw new EntityNotFoundException("Role with id " + roleId + " not found", e);
+            }
+            throw e;
+        }
+    }
+
+    public void delete(int id) throws SQLException {
+        findById(id);
+
+        try {
+            userRepository.deleteById(id);
+        } catch (SQLException e) {
+            if (SqlErrors.isForeignKeyViolation(e)) {
+                throw new BusinessException(
+                        "User with id " + id + " has requests or access records and cannot be deleted", e);
+            }
+            throw e;
+        }
+    }
+
+    private String requireFio(String fio) {
         if (fio == null || fio.isBlank()) {
-            throw new IllegalArgumentException("FIO must not be empty");
+            throw new BusinessException("FIO must not be empty");
         }
-        if (fio.length() > 50) {
-            throw new IllegalArgumentException("FIO must be at most 50 characters");
+        String normalizedFio = fio.trim();
+        if (normalizedFio.length() > MAX_FIO_LENGTH) {
+            throw new BusinessException("FIO must be at most " + MAX_FIO_LENGTH + " characters");
         }
+        return normalizedFio;
     }
 }

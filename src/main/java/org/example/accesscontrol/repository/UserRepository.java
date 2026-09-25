@@ -88,6 +88,39 @@ public class UserRepository {
         return null;
     }
 
+    public AppUser update(int id, int roleId, String fio) throws SQLException {
+        String sql = "UPDATE app_user SET role_id = ?, fio = ? WHERE id = ? RETURNING id, role_id, fio";
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            statement.setInt(1, roleId);
+            statement.setString(2, fio);
+            statement.setInt(3, id);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    return mapUser(resultSet);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public boolean deleteById(int id) throws SQLException {
+        String sql = "DELETE FROM app_user WHERE id = ?";
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            statement.setInt(1, id);
+            return statement.executeUpdate() > 0;
+        }
+    }
+
     private AppUser mapUser(ResultSet resultSet) throws SQLException {
         return new AppUser(
                 resultSet.getInt("id"),

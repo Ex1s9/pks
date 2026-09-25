@@ -88,6 +88,39 @@ public class ZoneRepository {
         return null;
     }
 
+    public Zone update(int id, String name, String type) throws SQLException {
+        String sql = "UPDATE zone SET name = ?, type = ? WHERE id = ? RETURNING id, name, type";
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            statement.setString(1, name);
+            statement.setString(2, type);
+            statement.setInt(3, id);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    return mapZone(resultSet);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public boolean deleteById(int id) throws SQLException {
+        String sql = "DELETE FROM zone WHERE id = ?";
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            statement.setInt(1, id);
+            return statement.executeUpdate() > 0;
+        }
+    }
+
     private Zone mapZone(ResultSet resultSet) throws SQLException {
         return new Zone(
                 resultSet.getInt("id"),

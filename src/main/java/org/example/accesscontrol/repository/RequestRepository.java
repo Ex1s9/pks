@@ -1,6 +1,7 @@
 package org.example.accesscontrol.repository;
 
 import org.example.accesscontrol.model.Request;
+import org.example.accesscontrol.model.RequestStatus;
 import org.example.accesscontrol.util.DatabaseConnection;
 
 import java.sql.Connection;
@@ -48,7 +49,7 @@ public class RequestRepository {
         return requests;
     }
 
-    public List<Request> findByStatus(String status) throws SQLException {
+    public List<Request> findByStatus(RequestStatus status) throws SQLException {
         String sql = "SELECT id, status, to_who, from_who FROM request WHERE status = ? ORDER BY id";
         List<Request> requests = new ArrayList<>();
 
@@ -56,7 +57,7 @@ public class RequestRepository {
                 Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)
         ) {
-            statement.setString(1, status);
+            statement.setString(1, status.name());
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
@@ -68,14 +69,14 @@ public class RequestRepository {
         return requests;
     }
 
-    public Request save(String status, int toWho, int fromWho) throws SQLException {
+    public Request save(RequestStatus status, int toWho, int fromWho) throws SQLException {
         String sql = "INSERT INTO request (status, to_who, from_who) VALUES (?, ?, ?) RETURNING id, status, to_who, from_who";
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)
         ) {
-            statement.setString(1, status);
+            statement.setString(1, status.name());
             statement.setInt(2, toWho);
             statement.setInt(3, fromWho);
 
@@ -89,15 +90,27 @@ public class RequestRepository {
         return null;
     }
 
-    public boolean updateStatus(int id, String status) throws SQLException {
+    public boolean updateStatus(int id, RequestStatus status) throws SQLException {
         String sql = "UPDATE request SET status = ? WHERE id = ?";
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)
         ) {
-            statement.setString(1, status);
+            statement.setString(1, status.name());
             statement.setInt(2, id);
+            return statement.executeUpdate() > 0;
+        }
+    }
+
+    public boolean deleteById(int id) throws SQLException {
+        String sql = "DELETE FROM request WHERE id = ?";
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            statement.setInt(1, id);
             return statement.executeUpdate() > 0;
         }
     }
@@ -105,7 +118,7 @@ public class RequestRepository {
     private Request mapRequest(ResultSet resultSet) throws SQLException {
         return new Request(
                 resultSet.getInt("id"),
-                resultSet.getString("status"),
+                RequestStatus.valueOf(resultSet.getString("status")),
                 resultSet.getInt("to_who"),
                 resultSet.getInt("from_who")
         );
