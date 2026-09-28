@@ -1,15 +1,15 @@
 package org.example.accesscontrol.repository;
 
-import org.example.accesscontrol.model.Request;
-import org.example.accesscontrol.model.RequestStatus;
-import org.example.accesscontrol.util.DatabaseConnection;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.example.accesscontrol.model.Request;
+import org.example.accesscontrol.model.RequestStatus;
+import org.example.accesscontrol.util.DatabaseConnection;
 
 public class RequestRepository {
 
@@ -18,8 +18,7 @@ public class RequestRepository {
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, id);
 
             try (ResultSet resultSet = statement.executeQuery()) {
@@ -39,8 +38,7 @@ public class RequestRepository {
         try (
                 Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql);
-                ResultSet resultSet = statement.executeQuery()
-        ) {
+                ResultSet resultSet = statement.executeQuery()) {
             while (resultSet.next()) {
                 requests.add(mapRequest(resultSet));
             }
@@ -55,8 +53,7 @@ public class RequestRepository {
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, status.name());
 
             try (ResultSet resultSet = statement.executeQuery()) {
@@ -74,8 +71,7 @@ public class RequestRepository {
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, status.name());
             statement.setInt(2, toWho);
             statement.setInt(3, fromWho);
@@ -95,8 +91,7 @@ public class RequestRepository {
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, status.name());
             statement.setInt(2, id);
             return statement.executeUpdate() > 0;
@@ -108,8 +103,7 @@ public class RequestRepository {
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, id);
             return statement.executeUpdate() > 0;
         }
@@ -120,7 +114,44 @@ public class RequestRepository {
                 resultSet.getInt("id"),
                 RequestStatus.valueOf(resultSet.getString("status")),
                 resultSet.getInt("to_who"),
-                resultSet.getInt("from_who")
-        );
+                resultSet.getInt("from_who"));
+    }
+
+    public List<Request> findByFromWho(int fromWho) throws SQLException {
+        String sql = "SELECT id, status, to_who, from_who FROM request WHERE from_who = ? ORDER BY id";
+        List<Request> requests = new ArrayList<>();
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, fromWho);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    requests.add(mapRequest(resultSet));
+                }
+            }
+        }
+
+        return requests;
+    }
+
+    public List<Request> findByToWho(int toWho) throws SQLException {
+        String sql = "SELECT id, status, to_who, from_who FROM request WHERE to_who = ? ORDER BY id";
+        List<Request> requests = new ArrayList<>();
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, toWho);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    requests.add(mapRequest(resultSet));
+                }
+            }
+        }
+
+        return requests;
     }
 }
