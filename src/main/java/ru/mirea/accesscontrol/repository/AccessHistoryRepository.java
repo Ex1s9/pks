@@ -83,6 +83,21 @@ public class AccessHistoryRepository {
         return null;
     }
 
+    public boolean revokeOpen(int userId, int zoneId, LocalDate revokedAt) throws SQLException {
+        String sql = "UPDATE access_history SET revoked_at = ? "
+                + "WHERE user_id = ? AND zone_id = ? AND revoked_at IS NULL";
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            setDate(statement, 1, revokedAt);
+            statement.setInt(2, userId);
+            statement.setInt(3, zoneId);
+            return statement.executeUpdate() > 0;
+        }
+    }
+
     private AccessHistory mapAccessHistory(ResultSet resultSet) throws SQLException {
         Date grantedAt = resultSet.getDate("granted_at");
         Date expiresAt = resultSet.getDate("expires_at");
