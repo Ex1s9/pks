@@ -8,7 +8,9 @@ CREATE TABLE app_user
 (
     id SERIAL PRIMARY KEY,
     role_id INT NOT NULL REFERENCES role(id),
-    fio VARCHAR(50) NOT NULL
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    middle_name VARCHAR(50) NOT NULL
 );
 
 CREATE TABLE zone
@@ -29,8 +31,8 @@ CREATE TABLE request
 (
     id SERIAL PRIMARY KEY,
     status VARCHAR NOT NULL,
-    to_who INTEGER NOT NULL REFERENCES app_user(id),
-    from_who INTEGER NOT NULL REFERENCES app_user(id)
+    recipient_id INTEGER NOT NULL REFERENCES app_user(id),
+    requester_id INTEGER NOT NULL REFERENCES app_user(id)
 );
 
 CREATE TABLE request_zone
@@ -43,7 +45,6 @@ CREATE TABLE request_zone
 CREATE TABLE access
 (
     id SERIAL PRIMARY KEY,
-    user_id INTEGER NOT NULL REFERENCES app_user(id),
     zone_id INTEGER NOT NULL REFERENCES zone(id),
     request_id INTEGER NOT NULL REFERENCES request(id),
     expires_at DATE

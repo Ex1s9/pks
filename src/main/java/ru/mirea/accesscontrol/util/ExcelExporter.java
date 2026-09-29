@@ -40,13 +40,15 @@ public final class ExcelExporter {
     }
 
     private static void writeUsers(Sheet sheet, List<AppUser> users) {
-        header(sheet, "id", "role_id", "fio");
+        header(sheet, "id", "role_id", "first_name", "last_name", "middle_name");
         int rowIndex = 1;
         for (AppUser user : users) {
             Row row = sheet.createRow(rowIndex++);
             row.createCell(0).setCellValue(user.getId());
             row.createCell(1).setCellValue(user.getRoleId());
-            row.createCell(2).setCellValue(user.getFullName());
+            row.createCell(2).setCellValue(user.getFirstName());
+            row.createCell(3).setCellValue(user.getLastName());
+            row.createCell(4).setCellValue(user.getMiddleName());
         }
     }
 
@@ -62,7 +64,7 @@ public final class ExcelExporter {
     }
 
     private static void writeRequests(Sheet sheet, List<Request> requests) {
-        header(sheet, "id", "status", "to_who", "from_who");
+        header(sheet, "id", "status", "recipient_id", "requester_id");
         int rowIndex = 1;
         for (Request request : requests) {
             Row row = sheet.createRow(rowIndex++);
@@ -74,15 +76,14 @@ public final class ExcelExporter {
     }
 
     private static void writeAccesses(Sheet sheet, List<Access> accesses) {
-        header(sheet, "id", "user_id", "zone_id", "request_id", "expires_at");
+        header(sheet, "id", "zone_id", "request_id", "expires_at");
         int rowIndex = 1;
         for (Access access : accesses) {
             Row row = sheet.createRow(rowIndex++);
             row.createCell(0).setCellValue(access.getId());
-            row.createCell(1).setCellValue(access.getUserId());
-            row.createCell(2).setCellValue(access.getZoneId());
-            row.createCell(3).setCellValue(access.getRequestId());
-            row.createCell(4).setCellValue(access.getExpiresAt() == null ? "" : access.getExpiresAt().toString());
+            row.createCell(1).setCellValue(access.getZoneId());
+            row.createCell(2).setCellValue(access.getRequestId());
+            row.createCell(3).setCellValue(access.getExpiresAt() == null ? "" : access.getExpiresAt().toString());
         }
     }
 

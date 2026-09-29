@@ -14,7 +14,7 @@ import ru.mirea.accesscontrol.util.DatabaseConnection;
 public class RequestRepository {
 
     public Request findById(int id) throws SQLException {
-        String sql = "SELECT id, status, to_who, from_who FROM request WHERE id = ?";
+        String sql = "SELECT id, status, recipient_id, requester_id FROM request WHERE id = ?";
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
@@ -32,7 +32,7 @@ public class RequestRepository {
     }
 
     public List<Request> findAll() throws SQLException {
-        String sql = "SELECT id, status, to_who, from_who FROM request ORDER BY id";
+        String sql = "SELECT id, status, recipient_id, requester_id FROM request ORDER BY id";
         List<Request> requests = new ArrayList<>();
 
         try (
@@ -48,7 +48,7 @@ public class RequestRepository {
     }
 
     public List<Request> findByStatus(RequestStatus status) throws SQLException {
-        String sql = "SELECT id, status, to_who, from_who FROM request WHERE status = ? ORDER BY id";
+        String sql = "SELECT id, status, recipient_id, requester_id FROM request WHERE status = ? ORDER BY id";
         List<Request> requests = new ArrayList<>();
 
         try (
@@ -67,7 +67,7 @@ public class RequestRepository {
     }
 
     public Request save(RequestStatus status, int recipientId, int requesterId) throws SQLException {
-        String sql = "INSERT INTO request (status, to_who, from_who) VALUES (?, ?, ?) RETURNING id, status, to_who, from_who";
+        String sql = "INSERT INTO request (status, recipient_id, requester_id) VALUES (?, ?, ?) RETURNING id, status, recipient_id, requester_id";
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
@@ -113,12 +113,12 @@ public class RequestRepository {
         return new Request(
                 resultSet.getInt("id"),
                 RequestStatus.valueOf(resultSet.getString("status")),
-                resultSet.getInt("to_who"),
-                resultSet.getInt("from_who"));
+                resultSet.getInt("recipient_id"),
+                resultSet.getInt("requester_id"));
     }
 
     public List<Request> findByRequesterId(int requesterId) throws SQLException {
-        String sql = "SELECT id, status, to_who, from_who FROM request WHERE from_who = ? ORDER BY id";
+        String sql = "SELECT id, status, recipient_id, requester_id FROM request WHERE requester_id = ? ORDER BY id";
         List<Request> requests = new ArrayList<>();
 
         try (
@@ -137,7 +137,7 @@ public class RequestRepository {
     }
 
     public List<Request> findByRecipientId(int recipientId) throws SQLException {
-        String sql = "SELECT id, status, to_who, from_who FROM request WHERE to_who = ? ORDER BY id";
+        String sql = "SELECT id, status, recipient_id, requester_id FROM request WHERE recipient_id = ? ORDER BY id";
         List<Request> requests = new ArrayList<>();
 
         try (
@@ -157,7 +157,7 @@ public class RequestRepository {
 
     public List<Request> findByZoneId(int zoneId) throws SQLException {
         String sql = """
-                SELECT r.id, r.status, r.to_who, r.from_who
+                SELECT r.id, r.status, r.recipient_id, r.requester_id
                 FROM request r
                 JOIN request_zone rz ON r.id = rz.request_id
                 WHERE rz.zone_id = ?

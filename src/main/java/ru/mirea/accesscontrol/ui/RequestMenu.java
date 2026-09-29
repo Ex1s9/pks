@@ -133,11 +133,10 @@ public class RequestMenu {
     }
 
     private void grantAccess() throws SQLException {
-        int userId = input.readInt("Введите ID пользователя: ");
         int zoneId = input.readInt("Введите ID зоны: ");
         int requestId = input.readInt("Введите ID заявки: ");
         LocalDate expiresAt = input.readOptionalDate("Срок (ГГГГ-ММ-ДД) или пустая строка: ");
-        Access access = accessService.create(new Access(0, userId, zoneId, requestId, expiresAt), expiresAt);
+        Access access = accessService.create(new Access(0, zoneId, requestId, expiresAt), expiresAt);
         System.out.println("Доступ выдан.");
         printAccess(access);
     }
@@ -187,8 +186,7 @@ public class RequestMenu {
     private void printAccess(Access access) {
         String expires = access.getExpiresAt() == null ? "бессрочно" : access.getExpiresAt().toString();
         System.out.println(access.getId()
-                + ". пользователь " + access.getUserId()
-                + ", зона " + access.getZoneId()
+                + ". зона " + access.getZoneId()
                 + ", заявка " + access.getRequestId()
                 + ", до " + expires);
     }

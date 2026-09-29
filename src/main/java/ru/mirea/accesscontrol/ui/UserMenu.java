@@ -64,8 +64,10 @@ public class UserMenu {
     private void create() throws SQLException {
         printRoles();
         int roleId = input.readInt("Введите ID роли: ");
-        String fullName = input.readLine("Введите ФИО: ");
-        AppUser user = userService.create(roleId, fullName);
+        String lastName = input.readLine("Введите фамилию: ");
+        String firstName = input.readLine("Введите имя: ");
+        String middleName = input.readLine("Введите отчество: ");
+        AppUser user = userService.create(roleId, firstName, lastName, middleName);
         System.out.println("Пользователь создан.");
         printUser(user);
     }
@@ -74,8 +76,10 @@ public class UserMenu {
         int id = input.readInt("Введите ID пользователя: ");
         printRoles();
         int roleId = input.readInt("Введите ID роли: ");
-        String fullName = input.readLine("Введите ФИО: ");
-        AppUser user = userService.update(id, roleId, fullName);
+        String lastName = input.readLine("Введите фамилию: ");
+        String firstName = input.readLine("Введите имя: ");
+        String middleName = input.readLine("Введите отчество: ");
+        AppUser user = userService.update(id, roleId, firstName, lastName, middleName);
         System.out.println("Пользователь изменён.");
         printUser(user);
     }
@@ -94,6 +98,7 @@ public class UserMenu {
     }
 
     private void printUser(AppUser user) {
-        System.out.println(user.getId() + ". " + user.getFullName() + ", роль " + user.getRoleId());
+        System.out.println(user.getId() + ". " + user.getLastName() + " " + user.getFirstName()
+                + " " + user.getMiddleName() + ", роль " + user.getRoleId());
     }
 }

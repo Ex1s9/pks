@@ -13,7 +13,7 @@ import java.util.List;
 public class UserRepository {
 
     public AppUser findById(int id) throws SQLException {
-        String sql = "SELECT id, role_id, fio FROM app_user WHERE id = ?";
+        String sql = "SELECT id, role_id, first_name, last_name, middle_name FROM app_user WHERE id = ?";
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
@@ -32,7 +32,7 @@ public class UserRepository {
     }
 
     public List<AppUser> findAll() throws SQLException {
-        String sql = "SELECT id, role_id, fio FROM app_user ORDER BY id";
+        String sql = "SELECT id, role_id, first_name, last_name, middle_name FROM app_user ORDER BY id";
         List<AppUser> users = new ArrayList<>();
 
         try (
@@ -49,7 +49,7 @@ public class UserRepository {
     }
 
     public List<AppUser> findByRoleId(int roleId) throws SQLException {
-        String sql = "SELECT id, role_id, fio FROM app_user WHERE role_id = ? ORDER BY id";
+        String sql = "SELECT id, role_id, first_name, last_name, middle_name FROM app_user WHERE role_id = ? ORDER BY id";
         List<AppUser> users = new ArrayList<>();
 
         try (
@@ -68,15 +68,18 @@ public class UserRepository {
         return users;
     }
 
-    public AppUser save(int roleId, String fullName) throws SQLException {
-        String sql = "INSERT INTO app_user (role_id, fio) VALUES (?, ?) RETURNING id, role_id, fio";
+    public AppUser save(int roleId, String firstName, String lastName, String middleName) throws SQLException {
+        String sql = "INSERT INTO app_user (role_id, first_name, last_name, middle_name) VALUES (?, ?, ?, ?) "
+                + "RETURNING id, role_id, first_name, last_name, middle_name";
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)
         ) {
             statement.setInt(1, roleId);
-            statement.setString(2, fullName);
+            statement.setString(2, firstName);
+            statement.setString(3, lastName);
+            statement.setString(4, middleName);
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
@@ -88,16 +91,19 @@ public class UserRepository {
         return null;
     }
 
-    public AppUser update(int id, int roleId, String fullName) throws SQLException {
-        String sql = "UPDATE app_user SET role_id = ?, fio = ? WHERE id = ? RETURNING id, role_id, fio";
+    public AppUser update(int id, int roleId, String firstName, String lastName, String middleName) throws SQLException {
+        String sql = "UPDATE app_user SET role_id = ?, first_name = ?, last_name = ?, middle_name = ? WHERE id = ? "
+                + "RETURNING id, role_id, first_name, last_name, middle_name";
 
         try (
                 Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)
         ) {
             statement.setInt(1, roleId);
-            statement.setString(2, fullName);
-            statement.setInt(3, id);
+            statement.setString(2, firstName);
+            statement.setString(3, lastName);
+            statement.setString(4, middleName);
+            statement.setInt(5, id);
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
@@ -125,7 +131,9 @@ public class UserRepository {
         return new AppUser(
                 resultSet.getInt("id"),
                 resultSet.getInt("role_id"),
-                resultSet.getString("fio")
+                resultSet.getString("first_name"),
+                resultSet.getString("last_name"),
+                resultSet.getString("middle_name")
         );
     }
 }

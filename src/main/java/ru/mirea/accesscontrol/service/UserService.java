@@ -11,7 +11,7 @@ import java.util.List;
 
 public class UserService {
 
-    private static final int MAX_FULL_NAME_LENGTH = 50;
+    private static final int MAX_NAME_LENGTH = 50;
 
     private final UserRepository userRepository;
     private final RoleService roleService;
@@ -38,12 +38,14 @@ public class UserService {
         return userRepository.findByRoleId(roleId);
     }
 
-    public AppUser create(int roleId, String fullName) throws SQLException {
+    public AppUser create(int roleId, String firstName, String lastName, String middleName) throws SQLException {
         roleService.findById(roleId);
-        String normalizedFullName = requireFullName(fullName);
+        String normalizedFirstName = requireName(firstName, "First name");
+        String normalizedLastName = requireName(lastName, "Last name");
+        String normalizedMiddleName = requireName(middleName, "Middle name");
 
         try {
-            return userRepository.save(roleId, normalizedFullName);
+            return userRepository.save(roleId, normalizedFirstName, normalizedLastName, normalizedMiddleName);
         } catch (SQLException e) {
             if (SqlErrors.isForeignKeyViolation(e)) {
                 throw new EntityNotFoundException("Role with id " + roleId + " not found", e);
@@ -52,13 +54,15 @@ public class UserService {
         }
     }
 
-    public AppUser update(int id, int roleId, String fullName) throws SQLException {
+    public AppUser update(int id, int roleId, String firstName, String lastName, String middleName) throws SQLException {
         findById(id);
         roleService.findById(roleId);
-        String normalizedFullName = requireFullName(fullName);
+        String normalizedFirstName = requireName(firstName, "First name");
+        String normalizedLastName = requireName(lastName, "Last name");
+        String normalizedMiddleName = requireName(middleName, "Middle name");
 
         try {
-            return userRepository.update(id, roleId, normalizedFullName);
+            return userRepository.update(id, roleId, normalizedFirstName, normalizedLastName, normalizedMiddleName);
         } catch (SQLException e) {
             if (SqlErrors.isForeignKeyViolation(e)) {
                 throw new EntityNotFoundException("Role with id " + roleId + " not found", e);
@@ -81,14 +85,14 @@ public class UserService {
         }
     }
 
-    private String requireFullName(String fullName) {
-        if (fullName == null || fullName.isBlank()) {
-            throw new BusinessException("Full name must not be empty");
+    private String requireName(String name, String fieldName) {
+        if (name == null || name.isBlank()) {
+            throw new BusinessException(fieldName + " must not be empty");
         }
-        String normalizedFullName = fullName.trim();
-        if (normalizedFullName.length() > MAX_FULL_NAME_LENGTH) {
-            throw new BusinessException("Full name must be at most " + MAX_FULL_NAME_LENGTH + " characters");
+        String normalizedName = name.trim();
+        if (normalizedName.length() > MAX_NAME_LENGTH) {
+            throw new BusinessException(fieldName + " must be at most " + MAX_NAME_LENGTH + " characters");
         }
-        return normalizedFullName;
+        return normalizedName;
     }
 }

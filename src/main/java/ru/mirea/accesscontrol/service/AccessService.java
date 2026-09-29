@@ -51,10 +51,6 @@ public class AccessService {
             throw new BusinessException("Access can be granted only for an approved request");
         }
 
-        if (access.getUserId() != request.getRequesterId()) {
-            throw new BusinessException("Access user must be the requester");
-        }
-
         if (expiresAt != null && expiresAt.isBefore(LocalDate.now())) {
             throw new BusinessException("Expires at date is in the past");
         }
@@ -70,18 +66,17 @@ public class AccessService {
             throw new BusinessException("Access zone must be in the request");
         }
 
-        if (existsActiveAccess(access.getUserId(), access.getZoneId())) {
+        if (existsActiveAccess(request.getRequesterId(), access.getZoneId())) {
             throw new BusinessException(
-                    "Active access already exists for user " + access.getUserId() + " and zone " + access.getZoneId());
+                    "Active access already exists for user " + request.getRequesterId() + " and zone " + access.getZoneId());
         }
 
         Access saved = accessRepository.save(
-                access.getUserId(),
                 access.getZoneId(),
                 access.getRequestId(),
                 expiresAt);
         accessHistoryRepository.save(
-                saved.getUserId(),
+                request.getRequesterId(),
                 saved.getZoneId(),
                 LocalDate.now(),
                 saved.getExpiresAt(),
@@ -104,8 +99,9 @@ public class AccessService {
 
     public boolean deleteById(int id) throws SQLException {
         Access access = findById(id);
+        Request request = requestService.findById(access.getRequestId());
         boolean revoked = accessHistoryRepository.revokeOpen(
-                access.getUserId(),
+                request.getRequesterId(),
                 access.getZoneId(),
                 LocalDate.now());
         if (!revoked) {
