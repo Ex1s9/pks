@@ -1,7 +1,5 @@
 package ru.mirea.accesscontrol.ui;
 
-import ru.mirea.accesscontrol.exception.BusinessException;
-import ru.mirea.accesscontrol.exception.EntityNotFoundException;
 import ru.mirea.accesscontrol.model.AppUser;
 import ru.mirea.accesscontrol.model.Role;
 import ru.mirea.accesscontrol.service.RoleService;
@@ -36,11 +34,11 @@ public class UserMenu {
             int action = input.readInt("Выберите действие: ");
 
             switch (action) {
-                case 1 -> runSafely(this::showAll);
-                case 2 -> runSafely(this::showById);
-                case 3 -> runSafely(this::create);
-                case 4 -> runSafely(this::update);
-                case 5 -> runSafely(this::delete);
+                case 1 -> MenuSupport.run(this::showAll);
+                case 2 -> MenuSupport.run(this::showById);
+                case 3 -> MenuSupport.run(this::create);
+                case 4 -> MenuSupport.run(this::update);
+                case 5 -> MenuSupport.run(this::delete);
                 case 0 -> open = false;
                 default -> System.out.println("Ошибка: нет такого пункта меню.");
             }
@@ -97,20 +95,5 @@ public class UserMenu {
 
     private void printUser(AppUser user) {
         System.out.println(user.getId() + ". " + user.getFullName() + ", роль " + user.getRoleId());
-    }
-
-    private void runSafely(SqlAction action) {
-        try {
-            action.run();
-        } catch (BusinessException | EntityNotFoundException e) {
-            System.out.println("Ошибка: " + e.getMessage());
-        } catch (SQLException e) {
-            System.out.println("Ошибка выполнения SQL-запроса: " + e.getMessage());
-        }
-    }
-
-    @FunctionalInterface
-    private interface SqlAction {
-        void run() throws SQLException;
     }
 }

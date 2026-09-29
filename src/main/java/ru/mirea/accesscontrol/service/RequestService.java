@@ -1,7 +1,6 @@
 package ru.mirea.accesscontrol.service;
 
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -9,7 +8,6 @@ import ru.mirea.accesscontrol.exception.BusinessException;
 import ru.mirea.accesscontrol.exception.EntityNotFoundException;
 import ru.mirea.accesscontrol.model.Request;
 import ru.mirea.accesscontrol.model.RequestStatus;
-import ru.mirea.accesscontrol.model.RequestZone;
 import ru.mirea.accesscontrol.repository.RequestRepository;
 import ru.mirea.accesscontrol.repository.RequestZoneRepository;
 import ru.mirea.accesscontrol.util.SqlErrors;
@@ -99,9 +97,6 @@ public class RequestService {
         }
 
         requireDeletable(existingRequest.getStatus());
-        for (RequestZone link : requestZoneRepository.findByRequestId(id)) {
-            requestZoneRepository.delete(link.getZoneId(), id);
-        }
 
         try {
             requestRepository.deleteById(id);
@@ -157,11 +152,7 @@ public class RequestService {
 
     public List<Request> findByZoneId(int zoneId) throws SQLException {
         zoneService.findById(zoneId);
-        List<Request> requests = new ArrayList<>();
-        for (RequestZone link : requestZoneRepository.findByZoneId(zoneId)) {
-            requests.add(findById(link.getRequestId()));
-        }
-        return requests;
+        return requestRepository.findByZoneId(zoneId);
     }
 
     public List<Request> sortById(List<Request> requests) {

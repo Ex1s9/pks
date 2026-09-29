@@ -36,7 +36,7 @@ CREATE TABLE request
 CREATE TABLE request_zone
 (
     zone_id INTEGER REFERENCES zone(id),
-    request_id INTEGER REFERENCES request(id),
+    request_id INTEGER REFERENCES request(id) ON DELETE CASCADE,
     PRIMARY KEY (zone_id, request_id)
 );
 

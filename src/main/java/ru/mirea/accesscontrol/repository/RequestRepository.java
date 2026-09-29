@@ -154,4 +154,29 @@ public class RequestRepository {
 
         return requests;
     }
+
+    public List<Request> findByZoneId(int zoneId) throws SQLException {
+        String sql = """
+                SELECT r.id, r.status, r.to_who, r.from_who
+                FROM request r
+                JOIN request_zone rz ON r.id = rz.request_id
+                WHERE rz.zone_id = ?
+                ORDER BY r.id
+                """;
+        List<Request> requests = new ArrayList<>();
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, zoneId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    requests.add(mapRequest(resultSet));
+                }
+            }
+        }
+
+        return requests;
+    }
 }
