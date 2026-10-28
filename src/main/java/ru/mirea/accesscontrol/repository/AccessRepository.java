@@ -51,6 +51,26 @@ public class AccessRepository {
         return accesses;
     }
 
+    public List<Access> findByRequestId(int requestId) throws SQLException {
+        String sql = "SELECT id, zone_id, request_id, expires_at FROM access WHERE request_id = ? ORDER BY id";
+        List<Access> accesses = new ArrayList<>();
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            statement.setInt(1, requestId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    accesses.add(mapAccess(resultSet));
+                }
+            }
+        }
+
+        return accesses;
+    }
+
     public List<Access> findByUserId(int userId) throws SQLException {
         String sql = "SELECT a.id, a.zone_id, a.request_id, a.expires_at "
                 + "FROM access a "

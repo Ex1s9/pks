@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ru.mirea.accesscontrol.fx.controller.StatisticsController"
+      styleClass="form-root" spacing="14" prefWidth="640">
+    <padding>
+        <Insets top="18" right="18" bottom="18" left="18"/>
+    </padding>
+    <Label text="Статистика" styleClass="screen-title"/>
+    <Label text="Показатели по текущим данным базы" styleClass="screen-subtitle"/>
+    <GridPane hgap="28" vgap="14">
+        <columnConstraints>
+            <ColumnConstraints minWidth="180"/>
+            <ColumnConstraints minWidth="80"/>
+            <ColumnConstraints minWidth="180"/>
+            <ColumnConstraints minWidth="80"/>
+        </columnConstraints>
+
+        <Label text="Пользователи" styleClass="metric-name" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+        <Label fx:id="usersValue" text="0" styleClass="metric-value" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+        <Label text="Зоны" styleClass="metric-name" GridPane.columnIndex="2" GridPane.rowIndex="0"/>
+        <Label fx:id="zonesValue" text="0" styleClass="metric-value" GridPane.columnIndex="3" GridPane.rowIndex="0"/>
+
+        <Label text="Всего заявок" styleClass="metric-name" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+        <Label fx:id="requestsValue" text="0" styleClass="metric-value" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+        <Label text="Новые" styleClass="metric-name" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+        <Label fx:id="newValue" text="0" styleClass="metric-value" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+
+        <Label text="В работе" styleClass="metric-name" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+        <Label fx:id="inProgressValue" text="0" styleClass="metric-value" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+        <Label text="Согласованные" styleClass="metric-name" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
+        <Label fx:id="approvedValue" text="0" styleClass="metric-value" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
+
+        <Label text="Отклонённые" styleClass="metric-name" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+        <Label fx:id="rejectedValue" text="0" styleClass="metric-value" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+        <Label text="Отменённые" styleClass="metric-name" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
+        <Label fx:id="cancelledValue" text="0" styleClass="metric-value" GridPane.columnIndex="3" GridPane.rowIndex="3"/>
+
+        <Label text="Выданные доступы" styleClass="metric-name" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
+        <Label fx:id="accessesValue" text="0" styleClass="metric-value" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+        <Label text="Активные доступы" styleClass="metric-name" GridPane.columnIndex="2" GridPane.rowIndex="4"/>
+        <Label fx:id="activeValue" text="0" styleClass="metric-value" GridPane.columnIndex="3" GridPane.rowIndex="4"/>
+
+        <Label text="Доля согласованных" styleClass="metric-name" GridPane.columnIndex="0" GridPane.rowIndex="5"/>
+        <Label fx:id="shareValue" text="0%" styleClass="metric-value" GridPane.columnIndex="1" GridPane.rowIndex="5" GridPane.columnSpan="2"/>
+    </GridPane>
+</VBox>

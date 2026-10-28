@@ -28,4 +28,8 @@ public class Access {
     public LocalDate getExpiresAt(){
         return expiresAt;
     }
+
+    public boolean isActive() {
+        return expiresAt == null || !expiresAt.isBefore(LocalDate.now());
+    }
 }

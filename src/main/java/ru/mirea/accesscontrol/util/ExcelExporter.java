@@ -87,6 +87,29 @@ public final class ExcelExporter {
         }
     }
 
+    public static Path exportVisibleRequests(Path file, List<List<String>> rows) throws IOException {
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("Заявки");
+            header(sheet, "Номер", "Статус", "Заявитель", "Согласующий", "Зоны");
+            int rowIndex = 1;
+            for (List<String> values : rows) {
+                Row row = sheet.createRow(rowIndex++);
+                for (int column = 0; column < values.size(); column++) {
+                    row.createCell(column).setCellValue(values.get(column));
+                }
+            }
+            sheet.setColumnWidth(0, 12 * 256);
+            sheet.setColumnWidth(1, 18 * 256);
+            sheet.setColumnWidth(2, 32 * 256);
+            sheet.setColumnWidth(3, 32 * 256);
+            sheet.setColumnWidth(4, 48 * 256);
+            try (OutputStream output = Files.newOutputStream(file)) {
+                workbook.write(output);
+            }
+        }
+        return file.toAbsolutePath();
+    }
+
     private static void header(Sheet sheet, String... titles) {
         Row row = sheet.createRow(0);
         for (int i = 0; i < titles.length; i++) {

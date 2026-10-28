@@ -1,0 +1,7 @@
+# Шаблон настроек подключения к БД.
+# Скопируйте этот файл рядом под именем database.properties и подставьте свои значения:
+# имя базы из КР1, пользователя и пароль PostgreSQL.
+
+db.url=jdbc:postgresql://localhost:5432/accesscontrol
+db.user=postgres
+db.password=

@@ -1,13 +1,19 @@
 package ru.mirea.accesscontrol.service;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 
 import ru.mirea.accesscontrol.exception.BusinessException;
 import ru.mirea.accesscontrol.exception.EntityNotFoundException;
 import ru.mirea.accesscontrol.model.Request;
 import ru.mirea.accesscontrol.model.RequestStatus;
+import ru.mirea.accesscontrol.model.RequestZone;
+import ru.mirea.accesscontrol.model.Zone;
 import ru.mirea.accesscontrol.repository.RequestRepository;
 import ru.mirea.accesscontrol.repository.RequestZoneRepository;
 import ru.mirea.accesscontrol.util.SqlErrors;
@@ -16,7 +22,6 @@ public class RequestService {
 
     private final RequestRepository requestRepository;
     private final UserService userService;
-    private final RoleService roleService;
     private final ZoneService zoneService;
     private final RequestZoneRepository requestZoneRepository;
 
@@ -28,7 +33,6 @@ public class RequestService {
             RequestZoneRepository requestZoneRepository) {
         this.requestRepository = requestRepository;
         this.userService = userService;
-        this.roleService = roleService;
         this.zoneService = zoneService;
         this.requestZoneRepository = requestZoneRepository;
     }
@@ -59,44 +63,67 @@ public class RequestService {
             throw new BusinessException("Requester and recipient cannot be the same");
         }
 
+        if (!userService.isAdmin(recipientId)) {
+            throw new BusinessException("Recipient must be an administrator");
+        }
+
         if (zoneIds == null || zoneIds.isEmpty()) {
             throw new BusinessException("At least one zone is required");
         }
 
-        for (Integer zoneId : zoneIds) {
+        List<Integer> uniqueZoneIds = new ArrayList<>(new LinkedHashSet<>(zoneIds));
+        for (Integer zoneId : uniqueZoneIds) {
             zoneService.findById(zoneId);
         }
 
         Request savedRequest = requestRepository.save(RequestStatus.NEW, recipientId, requesterId);
-        for (Integer zoneId : zoneIds) {
+        for (Integer zoneId : uniqueZoneIds) {
             requestZoneRepository.save(zoneId, savedRequest.getId());
         }
 
         return savedRequest;
     }
 
-    public Request update(Request request) throws SQLException {
-        int id = request.getId();
+    public Request changeStatus(int id, RequestStatus next, int actorId) throws SQLException {
+        Request existingRequest = findById(id);
+        userService.findById(actorId);
 
-        Request existingRequest = requestRepository.findById(id);
-        if (existingRequest == null) {
-            throw new EntityNotFoundException("Request with id " + id + " not found");
+        requireStatusChange(existingRequest.getStatus(), next);
+
+        String denied = permissionError(existingRequest, next, actorId, userService.isAdmin(actorId));
+        if (denied != null) {
+            throw new BusinessException(denied);
         }
 
-        requireStatusChange(existingRequest.getStatus(), request.getStatus());
+        requestRepository.updateStatus(id, next);
 
-        requestRepository.updateStatus(id, request.getStatus());
-
-        return requestRepository.findById(id);
+        return findById(id);
     }
 
-    public void delete(int id) throws SQLException {
-        Request existingRequest = requestRepository.findById(id);
-        if (existingRequest == null) {
-            throw new EntityNotFoundException("Request with id " + id + " not found");
+    public List<RequestStatus> allowedTransitions(Request request, int actorId, boolean actorIsAdmin) {
+        List<RequestStatus> allowed = new ArrayList<>();
+        for (RequestStatus next : nextStatuses(request.getStatus())) {
+            if (permissionError(request, next, actorId, actorIsAdmin) == null) {
+                allowed.add(next);
+            }
         }
+        return allowed;
+    }
+
+    public boolean canDelete(Request request, int actorId, boolean actorIsAdmin) {
+        return isDeletableStatus(request.getStatus())
+                && (actorIsAdmin || request.getRequesterId() == actorId);
+    }
+
+    public void delete(int id, int actorId) throws SQLException {
+        Request existingRequest = findById(id);
+        userService.findById(actorId);
 
         requireDeletable(existingRequest.getStatus());
+
+        if (existingRequest.getRequesterId() != actorId && !userService.isAdmin(actorId)) {
+            throw new BusinessException("Only the requester or an administrator can delete the request");
+        }
 
         try {
             requestRepository.deleteById(id);
@@ -110,12 +137,24 @@ public class RequestService {
         }
     }
 
+    private static boolean isDeletableStatus(RequestStatus status) {
+        return status == RequestStatus.NEW
+                || status == RequestStatus.REJECTED
+                || status == RequestStatus.CANCELLED;
+    }
+
     private void requireDeletable(RequestStatus status) {
-        if (status != RequestStatus.NEW
-                && status != RequestStatus.REJECTED
-                && status != RequestStatus.CANCELLED) {
+        if (!isDeletableStatus(status)) {
             throw new BusinessException("Request with status " + status + " cannot be deleted");
         }
+    }
+
+    private static List<RequestStatus> nextStatuses(RequestStatus current) {
+        return switch (current) {
+            case NEW -> List.of(RequestStatus.IN_PROGRESS, RequestStatus.CANCELLED);
+            case IN_PROGRESS -> List.of(RequestStatus.APPROVED, RequestStatus.REJECTED, RequestStatus.CANCELLED);
+            case APPROVED, REJECTED, CANCELLED -> List.of();
+        };
     }
 
     private void requireStatusChange(RequestStatus current, RequestStatus next) {
@@ -123,17 +162,22 @@ public class RequestService {
             throw new BusinessException("Request status is already " + current);
         }
 
-        boolean allowed = switch (current) {
-            case NEW -> next == RequestStatus.IN_PROGRESS || next == RequestStatus.CANCELLED;
-            case IN_PROGRESS -> next == RequestStatus.APPROVED
-                    || next == RequestStatus.REJECTED
-                    || next == RequestStatus.CANCELLED;
-            case APPROVED, REJECTED, CANCELLED -> false;
-        };
-
-        if (!allowed) {
+        if (!nextStatuses(current).contains(next)) {
             throw new BusinessException("Cannot change request status from " + current + " to " + next);
         }
+    }
+
+    private String permissionError(Request request, RequestStatus next, int actorId, boolean actorIsAdmin) {
+        if (next == RequestStatus.CANCELLED) {
+            return request.getRequesterId() == actorId ? null : "Only the requester can cancel the request";
+        }
+        if (request.getRecipientId() != actorId) {
+            return "Only the assigned approver can change the request status";
+        }
+        if (!actorIsAdmin) {
+            return "Only an administrator can process requests";
+        }
+        return null;
     }
 
     public List<Request> findByRequesterId(int requesterId) throws SQLException {
@@ -153,6 +197,23 @@ public class RequestService {
     public List<Request> findByZoneId(int zoneId) throws SQLException {
         zoneService.findById(zoneId);
         return requestRepository.findByZoneId(zoneId);
+    }
+
+    public Map<Integer, List<Zone>> zonesByRequest() throws SQLException {
+        Map<Integer, Zone> zones = new HashMap<>();
+        for (Zone zone : zoneService.findAll()) {
+            zones.put(zone.getId(), zone);
+        }
+
+        Map<Integer, List<Zone>> result = new HashMap<>();
+        for (RequestZone link : requestZoneRepository.findAll()) {
+            Zone zone = zones.get(link.getZoneId());
+            if (zone == null) {
+                throw new EntityNotFoundException("Zone with id " + link.getZoneId() + " not found");
+            }
+            result.computeIfAbsent(link.getRequestId(), id -> new ArrayList<>()).add(zone);
+        }
+        return result;
     }
 
     public List<Request> sortById(List<Request> requests) {

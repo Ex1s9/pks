@@ -2,6 +2,7 @@ package ru.mirea.accesscontrol.service;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import ru.mirea.accesscontrol.exception.BusinessException;
@@ -44,6 +45,26 @@ public class AccessService {
         return accessRepository.findByUserId(userId);
     }
 
+    public List<Access> findByRequestId(int requestId) throws SQLException {
+        requestService.findById(requestId);
+        return accessRepository.findByRequestId(requestId);
+    }
+
+    public List<Integer> approveRequest(int requestId, int actorId, LocalDate expiresAt) throws SQLException {
+        requireNotPast(expiresAt);
+        Request request = requestService.changeStatus(requestId, RequestStatus.APPROVED, actorId);
+
+        List<Integer> alreadyActiveZoneIds = new ArrayList<>();
+        for (RequestZone link : requestZoneRepository.findByRequestId(request.getId())) {
+            if (existsActiveAccess(request.getRequesterId(), link.getZoneId())) {
+                alreadyActiveZoneIds.add(link.getZoneId());
+                continue;
+            }
+            grant(request, link.getZoneId(), expiresAt);
+        }
+        return alreadyActiveZoneIds;
+    }
+
     public Access create(Access access, LocalDate expiresAt) throws SQLException {
         Request request = requestService.findById(access.getRequestId());
 
@@ -51,9 +72,7 @@ public class AccessService {
             throw new BusinessException("Access can be granted only for an approved request");
         }
 
-        if (expiresAt != null && expiresAt.isBefore(LocalDate.now())) {
-            throw new BusinessException("Expires at date is in the past");
-        }
+        requireNotPast(expiresAt);
 
         boolean zoneInRequest = false;
         for (RequestZone link : requestZoneRepository.findByRequestId(request.getId())) {
@@ -71,10 +90,18 @@ public class AccessService {
                     "Active access already exists for user " + request.getRequesterId() + " and zone " + access.getZoneId());
         }
 
-        Access saved = accessRepository.save(
-                access.getZoneId(),
-                access.getRequestId(),
-                expiresAt);
+        return grant(request, access.getZoneId(), expiresAt);
+    }
+
+    public Access updateExpiresAt(int id, LocalDate expiresAt) throws SQLException {
+        findById(id);
+        requireNotPast(expiresAt);
+
+        return accessRepository.updateExpiresAt(id, expiresAt);
+    }
+
+    private Access grant(Request request, int zoneId, LocalDate expiresAt) throws SQLException {
+        Access saved = accessRepository.save(zoneId, request.getId(), expiresAt);
         accessHistoryRepository.save(
                 request.getRequesterId(),
                 saved.getZoneId(),
@@ -84,13 +111,10 @@ public class AccessService {
         return saved;
     }
 
-    public Access updateExpiresAt(int id, LocalDate expiresAt) throws SQLException {
-        findById(id);
+    private void requireNotPast(LocalDate expiresAt) {
         if (expiresAt != null && expiresAt.isBefore(LocalDate.now())) {
             throw new BusinessException("Expires at date is in the past");
         }
-
-        return accessRepository.updateExpiresAt(id, expiresAt);
     }
 
     public boolean existsActiveAccess(int userId, int zoneId) throws SQLException {

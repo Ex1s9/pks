@@ -12,6 +12,23 @@ import java.util.List;
 
 public class RequestZoneRepository {
 
+    public List<RequestZone> findAll() throws SQLException {
+        String sql = "SELECT zone_id, request_id FROM request_zone ORDER BY request_id, zone_id";
+        List<RequestZone> requestZones = new ArrayList<>();
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql);
+                ResultSet resultSet = statement.executeQuery()
+        ) {
+            while (resultSet.next()) {
+                requestZones.add(mapRequestZone(resultSet));
+            }
+        }
+
+        return requestZones;
+    }
+
     public List<RequestZone> findByRequestId(int requestId) throws SQLException {
         String sql = "SELECT zone_id, request_id FROM request_zone WHERE request_id = ? ORDER BY zone_id";
         List<RequestZone> requestZones = new ArrayList<>();

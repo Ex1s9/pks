@@ -85,7 +85,7 @@ public class RequestMenu {
     private void create() throws SQLException {
         showZones();
         int requesterId = input.readInt("Введите ID заявителя: ");
-        int recipientId = input.readInt("Введите ID согласующего: ");
+        int recipientId = input.readInt("Введите ID согласующего (администратора): ");
         List<Integer> zoneIds = readZoneIds();
         Request request = requestService.create(new Request(0, RequestStatus.NEW, recipientId, requesterId), zoneIds);
         System.out.println("Заявка создана.");
@@ -94,15 +94,27 @@ public class RequestMenu {
 
     private void updateStatus() throws SQLException {
         int id = input.readInt("Введите ID заявки: ");
+        int actorId = input.readInt("Введите свой ID (кто меняет статус): ");
         RequestStatus status = readStatus();
-        Request updated = requestService.update(new Request(id, status, 0, 0));
+        if (status == RequestStatus.APPROVED) {
+            LocalDate expiresAt = input.readOptionalDate("Доступ до (ГГГГ-ММ-ДД) или пустая строка для бессрочного: ");
+            List<Integer> alreadyActive = accessService.approveRequest(id, actorId, expiresAt);
+            System.out.println("Заявка согласована, доступ выдан.");
+            if (!alreadyActive.isEmpty()) {
+                System.out.println("В зоны " + alreadyActive + " у заявителя уже был действующий доступ.");
+            }
+            printRequest(requestService.findById(id));
+            return;
+        }
+        Request updated = requestService.changeStatus(id, status, actorId);
         System.out.println("Статус изменён.");
         printRequest(updated);
     }
 
     private void delete() throws SQLException {
         int id = input.readInt("Введите ID заявки: ");
-        requestService.delete(id);
+        int actorId = input.readInt("Введите свой ID (кто удаляет): ");
+        requestService.delete(id, actorId);
         System.out.println("Заявка удалена.");
     }
 

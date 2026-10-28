@@ -3,6 +3,7 @@ package ru.mirea.accesscontrol.service;
 import ru.mirea.accesscontrol.exception.BusinessException;
 import ru.mirea.accesscontrol.exception.EntityNotFoundException;
 import ru.mirea.accesscontrol.model.AppUser;
+import ru.mirea.accesscontrol.model.Role;
 import ru.mirea.accesscontrol.repository.UserRepository;
 import ru.mirea.accesscontrol.util.SqlErrors;
 
@@ -38,6 +39,36 @@ public class UserService {
         return userRepository.findByRoleId(roleId);
     }
 
+    public boolean isAdmin(int userId) throws SQLException {
+        return roleService.isAdminRole(findById(userId).getRoleId());
+    }
+
+    public List<AppUser> findAdmins() throws SQLException {
+        Role adminRole = roleService.findAdminRole();
+        if (adminRole == null) {
+            return List.of();
+        }
+        return userRepository.findByRoleId(adminRole.getId());
+    }
+
+    public AppUser changeRole(int userId, int roleId, int actorId) throws SQLException {
+        AppUser user = findById(userId);
+        roleService.findById(roleId);
+
+        if (!isAdmin(actorId)) {
+            throw new BusinessException("Only an administrator can change roles");
+        }
+        if (userId == actorId) {
+            throw new BusinessException("Administrators cannot change their own role");
+        }
+        if (user.getRoleId() == roleId) {
+            throw new BusinessException("User already has this role");
+        }
+        requireCanChangeRole(user, roleId);
+
+        return userRepository.update(userId, roleId, user.getFirstName(), user.getLastName(), user.getMiddleName());
+    }
+
     public AppUser create(int roleId, String firstName, String lastName, String middleName) throws SQLException {
         roleService.findById(roleId);
         String normalizedFirstName = requireName(firstName, "First name");
@@ -55,8 +86,9 @@ public class UserService {
     }
 
     public AppUser update(int id, int roleId, String firstName, String lastName, String middleName) throws SQLException {
-        findById(id);
+        AppUser user = findById(id);
         roleService.findById(roleId);
+        requireCanChangeRole(user, roleId);
         String normalizedFirstName = requireName(firstName, "First name");
         String normalizedLastName = requireName(lastName, "Last name");
         String normalizedMiddleName = requireName(middleName, "Middle name");
@@ -82,6 +114,14 @@ public class UserService {
                         "User with id " + id + " has requests or access records and cannot be deleted", e);
             }
             throw e;
+        }
+    }
+
+    private void requireCanChangeRole(AppUser user, int newRoleId) throws SQLException {
+        if (roleService.isAdminRole(user.getRoleId())
+                && !roleService.isAdminRole(newRoleId)
+                && userRepository.hasOpenRequestsToApprove(user.getId())) {
+            throw new BusinessException("User still has open requests to approve");
         }
     }
 

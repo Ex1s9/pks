@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="ru.mirea.accesscontrol.fx.controller.MainController"
+            styleClass="root-pane">
+    <top>
+        <VBox styleClass="header-panel" spacing="6">
+            <padding>
+                <Insets top="16" right="16" bottom="8" left="16"/>
+            </padding>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <VBox spacing="2">
+                    <Label text="Система контроля доступа" styleClass="screen-title"/>
+                    <Label text="Заявки на доступ в зоны, пользователи и помещения" styleClass="screen-subtitle"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <VBox spacing="2" alignment="CENTER_RIGHT">
+                    <Label text="Вы вошли как" styleClass="hint"/>
+                    <HBox spacing="8" alignment="CENTER_RIGHT">
+                        <Label fx:id="userNameLabel" styleClass="section-title"/>
+                        <Label fx:id="roleBadge" styleClass="role-badge"/>
+                    </HBox>
+                </VBox>
+                <Button text="Сменить пользователя" onAction="#onLogout"/>
+            </HBox>
+            <Label fx:id="roleHintLabel" wrapText="true" maxWidth="Infinity" styleClass="info-banner"/>
+        </VBox>
+    </top>
+    <center>
+        <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE">
+            <tabs>
+                <Tab fx:id="requestsTab" text="Заявки">
+                    <fx:include fx:id="requests" source="requests-view.fxml"/>
+                </Tab>
+                <Tab fx:id="usersTab" text="Пользователи">
+                    <fx:include fx:id="users" source="users-view.fxml"/>
+                </Tab>
+                <Tab fx:id="zonesTab" text="Зоны">
+                    <fx:include fx:id="zones" source="zones-view.fxml"/>
+                </Tab>
+            </tabs>
+        </TabPane>
+    </center>
+</BorderPane>

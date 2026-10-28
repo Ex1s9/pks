@@ -115,6 +115,21 @@ public class UserRepository {
         return null;
     }
 
+    public boolean hasOpenRequestsToApprove(int userId) throws SQLException {
+        String sql = "SELECT 1 FROM request WHERE recipient_id = ? AND status IN ('NEW', 'IN_PROGRESS') LIMIT 1";
+
+        try (
+                Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)
+        ) {
+            statement.setInt(1, userId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next();
+            }
+        }
+    }
+
     public boolean deleteById(int id) throws SQLException {
         String sql = "DELETE FROM app_user WHERE id = ?";
 

@@ -11,7 +11,7 @@ import java.util.Properties;
 
 public class DatabaseConnection {
 
-    private static final String CONFIG_FILE = "db.properties";
+    private static final String CONFIG_FILE = "database.properties";
 
     private static final Properties CONFIG = loadConfig();
 

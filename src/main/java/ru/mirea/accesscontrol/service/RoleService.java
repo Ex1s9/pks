@@ -11,12 +11,22 @@ import java.util.List;
 
 public class RoleService {
 
+    public static final String ADMIN_ROLE_NAME = "Администратор";
+
     private static final int MAX_NAME_LENGTH = 100;
 
     private final RoleRepository roleRepository;
 
     public RoleService(RoleRepository roleRepository) {
         this.roleRepository = roleRepository;
+    }
+
+    public Role findAdminRole() throws SQLException {
+        return roleRepository.findByName(ADMIN_ROLE_NAME);
+    }
+
+    public boolean isAdminRole(int roleId) throws SQLException {
+        return ADMIN_ROLE_NAME.equals(findById(roleId).getName());
     }
 
     public Role findById(int id) throws SQLException {

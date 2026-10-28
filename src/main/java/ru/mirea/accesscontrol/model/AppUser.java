@@ -43,6 +43,18 @@ public class AppUser {
         return middleName;
     }
 
+    public String getFullName() {
+        return lastName + " " + firstName + " " + middleName;
+    }
+
+    public String getShortName() {
+        return lastName + " " + initial(firstName) + initial(middleName);
+    }
+
+    private static String initial(String name) {
+        return name == null || name.isBlank() ? "" : name.charAt(0) + ".";
+    }
+
     public void setMiddleName(String middleName){
         this.middleName = middleName;
     }

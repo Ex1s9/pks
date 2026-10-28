@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="ru.mirea.accesscontrol.fx.controller.RequestsController"
+            styleClass="content-pane">
+    <top>
+        <VBox spacing="10">
+            <padding>
+                <Insets bottom="10"/>
+            </padding>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Button text="Новая заявка" onAction="#onAdd" styleClass="primary-button"/>
+                <Separator orientation="VERTICAL"/>
+                <Button fx:id="takeButton" text="Взять в работу" onAction="#onTake"/>
+                <Button fx:id="approveButton" text="Согласовать" onAction="#onApprove" styleClass="success-button"/>
+                <Button fx:id="rejectButton" text="Отклонить" onAction="#onReject" styleClass="danger-button"/>
+                <Separator fx:id="adminSeparator" orientation="VERTICAL"/>
+                <Button fx:id="cancelButton" text="Отменить заявку" onAction="#onCancelRequest"/>
+                <Button fx:id="deleteButton" text="Удалить" onAction="#onDelete"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="statisticsButton" text="Статистика" onAction="#onStatistics"/>
+                <Button text="Экспорт в Excel" onAction="#onExport"/>
+                <Button text="Обновить" onAction="#onRefresh"/>
+            </HBox>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label fx:id="scopeLabel" text="Показать" minWidth="-Infinity"/>
+                <ComboBox fx:id="scopeFilter" prefWidth="190" minWidth="-Infinity"/>
+                <Label text="Поиск" minWidth="-Infinity"/>
+                <TextField fx:id="searchField" promptText="Номер, ФИО, статус или зона" minWidth="180" HBox.hgrow="ALWAYS"/>
+                <Button text="Сбросить фильтры" onAction="#onResetFilters" minWidth="-Infinity"/>
+            </HBox>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Статус" minWidth="-Infinity"/>
+                <ComboBox fx:id="statusFilter" prefWidth="160" minWidth="-Infinity"/>
+                <Label text="Зона" minWidth="-Infinity"/>
+                <ComboBox fx:id="zoneFilter" prefWidth="260" minWidth="-Infinity"/>
+                <Label text="Сортировка" minWidth="-Infinity"/>
+                <ComboBox fx:id="sortBox" prefWidth="140" minWidth="-Infinity"/>
+            </HBox>
+            <HBox spacing="16" alignment="CENTER_LEFT">
+                <Label fx:id="countLabel" text="Показано: 0 из 0" styleClass="hint"/>
+                <Label fx:id="attentionLabel" styleClass="attention-text"/>
+            </HBox>
+        </VBox>
+    </top>
+    <center>
+        <TableView fx:id="requestTable" styleClass="data-table">
+            <columns>
+                <TableColumn fx:id="idColumn" text="№" prefWidth="60"/>
+                <TableColumn fx:id="statusColumn" text="Статус" prefWidth="130"/>
+                <TableColumn fx:id="requesterColumn" text="Заявитель" prefWidth="240"/>
+                <TableColumn fx:id="recipientColumn" text="Согласующий" prefWidth="240"/>
+                <TableColumn fx:id="zonesColumn" text="Зоны" prefWidth="300"/>
+            </columns>
+        </TableView>
+    </center>
+    <bottom>
+        <VBox spacing="6" styleClass="details-panel">
+            <padding>
+                <Insets top="12" right="0" bottom="0" left="0"/>
+            </padding>
+            <Label text="Выбранная заявка" styleClass="section-title"/>
+            <Label fx:id="nextStepLabel" wrapText="true" maxWidth="Infinity" styleClass="next-step"/>
+            <TextArea fx:id="detailsArea" editable="false" wrapText="true" prefHeight="120" styleClass="details-text"/>
+        </VBox>
+    </bottom>
+</BorderPane>
