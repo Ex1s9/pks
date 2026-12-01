@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: access-control
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/accesscontrol}
+    username: ${POSTGRES_USER:accesscontrol_app}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+
+server:
+  port: ${APP_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+app:
+  # Educational demo accounts. Disable in production with DEMO_DATA_ENABLED=false.
+  demo-data-enabled: ${DEMO_DATA_ENABLED:true}
+  demo:
+    viewer-password: ${DEMO_VIEWER_PASSWORD:Viewer123!}
+    operator-password: ${DEMO_OPERATOR_PASSWORD:Operator123!}
+  jwt:
+    secret-base64: ${JWT_SECRET_BASE64:}
+    issuer: ${JWT_ISSUER:access-control}
+    access-minutes: ${ACCESS_TOKEN_MINUTES:15}
+    refresh-days: ${REFRESH_TOKEN_DAYS:14}
+  bootstrap:
+    email: ${BOOTSTRAP_ADMIN_EMAIL:admin@example.org}
+    name: ${BOOTSTRAP_ADMIN_NAME:System Administrator}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8080,http://localhost:5173}
+  cookie-secure: ${COOKIE_SECURE:false}
+  permanent-delete-enabled: ${PERMANENT_DELETE_ENABLED:false}

@@ -1,5 +1,10 @@
 target/
 !.mvn/wrapper/maven-wrapper.jar
+.env
+backend/target/
+backend/frontend/node_modules/
+backend/frontend/dist/
+backend/src/main/resources/static/
 
 ### Локальные настройки подключения к БД ###
 src/main/resources/database.properties

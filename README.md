@@ -1,5 +1,74 @@
 # Access Control
 
+Проект состоит из двух независимых частей:
+
+- `backend/` — КР №3: Spring Boot REST API, React, PostgreSQL, Flyway и Docker;
+- корневой Maven-проект — сохранённое настольное JavaFX-приложение КР №2.
+
+## КР №3: быстрый запуск
+
+Нужны Docker Desktop и Docker Compose.
+
+```bash
+cp .env.example .env
+```
+
+Откройте `.env` и замените значения `replace-with-...`. Для
+`JWT_SECRET_BASE64` можно создать секрет командой:
+
+```bash
+openssl rand -base64 32
+```
+
+Запуск из корня проекта:
+
+```bash
+docker compose --env-file .env -f backend/docker-compose.yml up -d --wait
+```
+
+После запуска доступны:
+
+- интерфейс: http://localhost:8080/
+- Swagger: http://localhost:8080/swagger-ui.html
+- healthcheck: http://localhost:8080/actuator/health
+- PostgreSQL: `jdbc:postgresql://localhost:55432/accesscontrol`
+
+Первый администратор берётся из `BOOTSTRAP_ADMIN_EMAIL` и
+`BOOTSTRAP_ADMIN_PASSWORD` в `.env` и после входа должен сменить пароль.
+Учебные пользователи создаются автоматически:
+
+- `viewer@example.org` / `Viewer123!`
+- `operator@example.org` / `Operator123!`
+
+Они также обязаны сменить временный пароль. Для остановки без удаления данных:
+
+```bash
+docker compose --env-file .env -f backend/docker-compose.yml down
+```
+
+### Запуск тестов без Docker
+
+Backend требует JDK 21 или новее:
+
+```bash
+cd backend
+mvn test
+```
+
+React-интерфейс:
+
+```bash
+cd backend/frontend
+npm install
+npm run dev
+```
+
+Vite перенаправляет `/api` на backend, запущенный на порту 8080. Полная
+структура API описана Swagger; дополнительные пояснения находятся в
+`backend/README.md`.
+
+## КР №2: JavaFX
+
 Настольное окно на JavaFX: пользователи с ролями запрашивают доступ в зоны,
 администратор рассматривает заявки, выданный доступ имеет срок и попадает в историю.
 Данные лежат в PostgreSQL. Проект учебный, на чистой Java + JDBC — без Spring и без ORM.
