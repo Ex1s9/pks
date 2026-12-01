@@ -1,5 +1,6 @@
 package ru.mirea.accesscontrol.service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -13,32 +14,37 @@ import ru.mirea.accesscontrol.dto.request.RequestDtos.NoteWrite;
 import ru.mirea.accesscontrol.error.ApiException;
 import ru.mirea.accesscontrol.repository.AccessRequestRepository;
 import ru.mirea.accesscontrol.repository.RequestNoteRepository;
+import ru.mirea.accesscontrol.security.CurrentAccountService;
 
 @Service
 public class RequestNoteService {
     private final RequestNoteRepository notes;
     private final AccessRequestRepository requests;
-    private final RequestService requestService;
+    private final CurrentAccountService currentAccount;
     private final AuditService audit;
 
     public RequestNoteService(
             RequestNoteRepository notes, AccessRequestRepository requests,
-            RequestService requestService, AuditService audit) {
+            CurrentAccountService currentAccount, AuditService audit) {
         this.notes = notes;
         this.requests = requests;
-        this.requestService = requestService;
+        this.currentAccount = currentAccount;
         this.audit = audit;
     }
 
     @Transactional(readOnly = true)
     public List<NoteResponse> list(UUID requestId) {
         ensureRequest(requestId);
-        return notes.findByRequestIdOrderByCreatedAtAsc(requestId).stream().map(this::toResponse).toList();
+        List<NoteResponse> result = new ArrayList<>();
+        for (RequestNote note : notes.findByRequestIdOrderByCreatedAtAsc(requestId)) {
+            result.add(toResponse(note));
+        }
+        return result;
     }
 
     @Transactional
     public NoteResponse create(UUID requestId, NoteWrite body, Authentication authentication) {
-        Account actor = requestService.actor(authentication);
+        Account actor = currentAccount.get(authentication);
         RequestNote note = new RequestNote();
         note.setRequest(requests.findById(requestId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Request not found")));
@@ -54,7 +60,7 @@ public class RequestNoteService {
     @Transactional
     public NoteResponse update(
             UUID requestId, UUID noteId, NoteWrite body, Authentication authentication) {
-        Account actor = requestService.actor(authentication);
+        Account actor = currentAccount.get(authentication);
         RequestNote note = require(requestId, noteId);
         note.setContent(body.content().trim());
         note.setPinned(body.pinned());
@@ -65,7 +71,7 @@ public class RequestNoteService {
 
     @Transactional
     public void delete(UUID requestId, UUID noteId, Authentication authentication) {
-        Account actor = requestService.actor(authentication);
+        Account actor = currentAccount.get(authentication);
         RequestNote note = require(requestId, noteId);
         notes.delete(note);
         audit.write(actor, "REQUEST_NOTE_DELETE", "REQUEST_NOTE", noteId,
@@ -78,7 +84,9 @@ public class RequestNoteService {
     }
 
     private void ensureRequest(UUID id) {
-        if (!requests.existsById(id)) throw new ApiException(HttpStatus.NOT_FOUND, "Request not found");
+        if (!requests.existsById(id)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Request not found");
+        }
     }
 
     private NoteResponse toResponse(RequestNote note) {

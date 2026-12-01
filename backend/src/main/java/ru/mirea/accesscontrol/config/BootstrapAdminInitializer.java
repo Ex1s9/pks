@@ -55,23 +55,35 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
             return;
         }
         OrganizationalRole organizationalRole = organizationalRoles
-                .findByNameIgnoreCase("Administrator").orElseGet(() -> {
-                    OrganizationalRole role = new OrganizationalRole();
-                    role.setName("Administrator");
-                    return organizationalRoles.save(role);
-                });
-        String[] parts = name.trim().split("\\s+", 2);
+                .findByNameIgnoreCase("Administrator").orElse(null);
+        if (organizationalRole == null) {
+            organizationalRole = new OrganizationalRole();
+            organizationalRole.setName("Administrator");
+            organizationalRole = organizationalRoles.save(organizationalRole);
+        }
+        String fullName = name.trim();
+        int firstNameEnd = 0;
+        while (firstNameEnd < fullName.length()
+                && !Character.isWhitespace(fullName.charAt(firstNameEnd))) {
+            firstNameEnd++;
+        }
+        String firstName = fullName.substring(0, firstNameEnd);
+        String lastName = fullName.substring(firstNameEnd).stripLeading();
+        if (lastName.isEmpty()) {
+            lastName = "Administrator";
+        }
         Person person = new Person();
-        person.setFirstName(parts[0]);
-        person.setLastName(parts.length == 2 ? parts[1] : "Administrator");
+        person.setFirstName(firstName);
+        person.setLastName(lastName);
         person.setOrganizationalRole(organizationalRole);
         people.save(person);
 
-        ApiRole apiRole = apiRoles.findById(ApiRoleName.ADMINISTRATOR).orElseGet(() -> {
-            ApiRole role = new ApiRole();
-            role.setName(ApiRoleName.ADMINISTRATOR);
-            return apiRoles.save(role);
-        });
+        ApiRole apiRole = apiRoles.findById(ApiRoleName.ADMINISTRATOR).orElse(null);
+        if (apiRole == null) {
+            apiRole = new ApiRole();
+            apiRole.setName(ApiRoleName.ADMINISTRATOR);
+            apiRole = apiRoles.save(apiRole);
+        }
         Account account = new Account();
         account.setPerson(person);
         account.setEmail(email.trim().toLowerCase());

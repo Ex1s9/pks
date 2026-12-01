@@ -22,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import ru.mirea.accesscontrol.domain.RequestPriority;
 import ru.mirea.accesscontrol.domain.RequestStatus;
 import ru.mirea.accesscontrol.dto.request.RequestDtos.*;
+import ru.mirea.accesscontrol.service.RequestBulkService;
 import ru.mirea.accesscontrol.service.RequestCsvService;
 import ru.mirea.accesscontrol.service.RequestNoteService;
 import ru.mirea.accesscontrol.service.RequestService;
@@ -32,12 +33,15 @@ public class RequestController {
     private final RequestService requests;
     private final RequestNoteService notes;
     private final RequestCsvService csv;
+    private final RequestBulkService bulk;
 
     public RequestController(
-            RequestService requests, RequestNoteService notes, RequestCsvService csv) {
+            RequestService requests, RequestNoteService notes, RequestCsvService csv,
+            RequestBulkService bulk) {
         this.requests = requests;
         this.notes = notes;
         this.csv = csv;
+        this.bulk = bulk;
     }
 
     @GetMapping
@@ -100,7 +104,7 @@ public class RequestController {
     @PostMapping("/bulk")
     public BulkResponse bulk(
             @Valid @RequestBody BulkRequest body, Authentication authentication) {
-        return requests.bulk(body, authentication);
+        return bulk.apply(body, authentication);
     }
 
     @GetMapping("/{id}/notes")

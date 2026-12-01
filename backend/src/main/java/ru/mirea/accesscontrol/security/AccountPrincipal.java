@@ -1,11 +1,14 @@
 package ru.mirea.accesscontrol.security;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import ru.mirea.accesscontrol.domain.Account;
+import ru.mirea.accesscontrol.domain.ApiRole;
 
 public record AccountPrincipal(
         UUID id,
@@ -16,9 +19,10 @@ public record AccountPrincipal(
         Collection<? extends GrantedAuthority> authorities) implements UserDetails {
 
     public static AccountPrincipal from(Account account) {
-        var authorities = account.getRoles().stream()
-                .map(role -> new SimpleGrantedAuthority("ROLE_" + role.getName().name()))
-                .toList();
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        for (ApiRole role : account.getRoles()) {
+            authorities.add(new SimpleGrantedAuthority("ROLE_" + role.getName().name()));
+        }
         return new AccountPrincipal(
                 account.getId(), account.getEmail(), account.getPasswordHash(),
                 account.isEnabled(), account.isPasswordChangeRequired(), authorities);

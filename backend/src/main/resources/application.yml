@@ -39,7 +39,6 @@ springdoc:
     path: /v3/api-docs
 
 app:
-  # Educational demo accounts. Disable in production with DEMO_DATA_ENABLED=false.
   demo-data-enabled: ${DEMO_DATA_ENABLED:true}
   demo:
     viewer-password: ${DEMO_VIEWER_PASSWORD:Viewer123!}

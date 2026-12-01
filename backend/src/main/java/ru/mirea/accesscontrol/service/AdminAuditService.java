@@ -1,15 +1,14 @@
 package ru.mirea.accesscontrol.service;
 
-import jakarta.persistence.criteria.JoinType;
 import java.util.Locale;
 import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import ru.mirea.accesscontrol.domain.AuditEvent;
 import ru.mirea.accesscontrol.dto.admin.AdminDtos.AuditResponse;
 import ru.mirea.accesscontrol.error.ApiException;
@@ -31,32 +30,31 @@ public class AdminAuditService {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     "Page must be >= 0 and size between 1 and 100");
         }
-        Specification<AuditEvent> specification = (root, query, cb) -> cb.conjunction();
+        PageRequest pagination = PageRequest.of(page, size, parseSort(sort));
+        Page<AuditEvent> result;
         if (search != null && !search.isBlank()) {
             String pattern = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
-            specification = specification.and((root, query, cb) -> {
-                var account = root.join("account", JoinType.LEFT);
-                return cb.or(
-                        cb.like(cb.lower(root.get("eventType")), pattern),
-                        cb.like(cb.lower(root.get("entityType")), pattern),
-                        cb.like(cb.lower(root.get("description")), pattern),
-                        cb.like(cb.lower(root.get("correlationId")), pattern),
-                        cb.like(cb.lower(account.get("email")), pattern));
-            });
+            result = events.search(pattern, pagination);
+        } else {
+            result = events.findAll(pagination);
         }
-        return events.findAll(specification, PageRequest.of(page, size, parseSort(sort)))
-                .map(this::response);
+        return result.map(this::response);
     }
 
     private Sort parseSort(String value) {
-        String[] parts = (value == null ? "occurredAt,desc" : value).split(",", 2);
-        if (!SORT_FIELDS.contains(parts[0])) {
+        String[] parts = StringUtils.delimitedListToStringArray(
+                value == null ? "occurredAt,desc" : value, ",");
+        if (parts.length == 0 || parts.length > 2 || !SORT_FIELDS.contains(parts[0])) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Unsupported audit sort field");
         }
-        Sort.Direction direction = parts.length == 2
-                ? Sort.Direction.fromOptionalString(parts[1]).orElseThrow(() ->
-                    new ApiException(HttpStatus.BAD_REQUEST, "Sort direction must be asc or desc"))
-                : Sort.Direction.ASC;
+        Sort.Direction direction = Sort.Direction.ASC;
+        if (parts.length == 2) {
+            try {
+                direction = Sort.Direction.fromString(parts[1]);
+            } catch (IllegalArgumentException ex) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Sort direction must be asc or desc");
+            }
+        }
         return Sort.by(direction, parts[0]);
     }
 

@@ -22,8 +22,10 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
             HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String supplied = request.getHeader(HEADER);
-        String id = supplied != null && supplied.matches("[A-Za-z0-9._-]{1,64}")
-                ? supplied : UUID.randomUUID().toString();
+        String id = supplied;
+        if (!isValid(id)) {
+            id = UUID.randomUUID().toString();
+        }
         request.setAttribute("correlationId", id);
         response.setHeader(HEADER, id);
         MDC.put("correlationId", id);
@@ -32,5 +34,20 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
         } finally {
             MDC.remove("correlationId");
         }
+    }
+
+    private boolean isValid(String value) {
+        if (value == null || value.isEmpty() || value.length() > 64) {
+            return false;
+        }
+        for (char character : value.toCharArray()) {
+            boolean letter = (character >= 'a' && character <= 'z')
+                    || (character >= 'A' && character <= 'Z');
+            boolean digit = character >= '0' && character <= '9';
+            if (!letter && !digit && character != '.' && character != '_' && character != '-') {
+                return false;
+            }
+        }
+        return true;
     }
 }

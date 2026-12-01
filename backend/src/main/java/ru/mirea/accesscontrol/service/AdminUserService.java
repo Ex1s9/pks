@@ -3,6 +3,8 @@ package ru.mirea.accesscontrol.service;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -28,7 +30,8 @@ import ru.mirea.accesscontrol.repository.ApiRoleRepository;
 import ru.mirea.accesscontrol.repository.OrganizationalRoleRepository;
 import ru.mirea.accesscontrol.repository.PersonRepository;
 import ru.mirea.accesscontrol.repository.RefreshSessionRepository;
-import ru.mirea.accesscontrol.security.AccountPrincipal;
+import ru.mirea.accesscontrol.security.CurrentAccountService;
+import ru.mirea.accesscontrol.validation.PasswordPolicy;
 
 @Service
 public class AdminUserService {
@@ -39,6 +42,7 @@ public class AdminUserService {
     private static final String SYMBOLS = "!@#$%";
 
     private final AccountRepository accounts;
+    private final CurrentAccountService currentAccount;
     private final PersonRepository people;
     private final OrganizationalRoleRepository organizationalRoles;
     private final ApiRoleRepository apiRoles;
@@ -49,8 +53,10 @@ public class AdminUserService {
     public AdminUserService(
             AccountRepository accounts, PersonRepository people,
             OrganizationalRoleRepository organizationalRoles, ApiRoleRepository apiRoles,
-            RefreshSessionRepository sessions, PasswordEncoder passwordEncoder, AuditService audit) {
+            RefreshSessionRepository sessions, PasswordEncoder passwordEncoder, AuditService audit,
+            CurrentAccountService currentAccount) {
         this.accounts = accounts;
+        this.currentAccount = currentAccount;
         this.people = people;
         this.organizationalRoles = organizationalRoles;
         this.apiRoles = apiRoles;
@@ -77,8 +83,10 @@ public class AdminUserService {
         person.setOrganizationalRole(organizationalRole);
         people.save(person);
 
-        String password = body.temporaryPassword() == null || body.temporaryPassword().isBlank()
-                ? temporaryPassword() : body.temporaryPassword();
+        String password = body.temporaryPassword();
+        if (password == null || password.isBlank()) {
+            password = temporaryPassword();
+        }
         validatePassword(password);
         Account account = new Account();
         account.setPerson(person);
@@ -88,7 +96,7 @@ public class AdminUserService {
         account.setPasswordHash(passwordEncoder.encode(password));
         account.setPasswordChangeRequired(true);
         account = accounts.save(account);
-        audit.write(actor(authentication), "USER_CREATE", "ACCOUNT", account.getId(),
+        audit.write(currentAccount.get(authentication), "USER_CREATE", "ACCOUNT", account.getId(),
                 "Created user " + account.getEmail());
         return new TemporaryPasswordResponse(response(account), password);
     }
@@ -97,14 +105,18 @@ public class AdminUserService {
     public UserResponse update(UUID id, UserUpdate body, Authentication authentication) {
         Account account = require(id);
         String email = normalizeEmail(body.email());
-        accounts.findByEmailIgnoreCase(email).filter(other -> !other.getId().equals(id))
-                .ifPresent(other -> { throw new ApiException(HttpStatus.CONFLICT, "Email already exists"); });
+        Account other = accounts.findByEmailIgnoreCase(email).orElse(null);
+        if (other != null && !other.getId().equals(id)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Email already exists");
+        }
         applyName(account.getPerson(), body.firstName(), body.lastName(), body.middleName());
         account.setEmail(email);
         account.setRoles(resolveApiRoles(body.roles()));
         account.setEnabled(body.enabled());
-        if (!body.enabled()) sessions.revokeAllByAccountId(id, Instant.now());
-        audit.write(actor(authentication), "USER_UPDATE", "ACCOUNT", id,
+        if (!body.enabled()) {
+            sessions.revokeAllByAccountId(id, Instant.now());
+        }
+        audit.write(currentAccount.get(authentication), "USER_UPDATE", "ACCOUNT", id,
                 "Updated user " + account.getEmail());
         return response(account);
     }
@@ -118,7 +130,7 @@ public class AdminUserService {
         account.setFailedLoginAttempts(0);
         account.setLockedUntil(null);
         sessions.revokeAllByAccountId(id, Instant.now());
-        audit.write(actor(authentication), "USER_PASSWORD_RESET", "ACCOUNT", id,
+        audit.write(currentAccount.get(authentication), "USER_PASSWORD_RESET", "ACCOUNT", id,
                 "Reset password for " + account.getEmail());
         return new TemporaryPasswordResponse(response(account), password);
     }
@@ -134,15 +146,17 @@ public class AdminUserService {
                     "organizationalRoleId or organizationalRoleName is required");
         }
         String name = body.organizationalRoleName().trim();
-        return organizationalRoles.findByNameIgnoreCase(name).orElseGet(() -> {
-            OrganizationalRole role = new OrganizationalRole();
-            role.setName(name);
-            return organizationalRoles.save(role);
-        });
+        OrganizationalRole role = organizationalRoles.findByNameIgnoreCase(name).orElse(null);
+        if (role != null) {
+            return role;
+        }
+        role = new OrganizationalRole();
+        role.setName(name);
+        return organizationalRoles.save(role);
     }
 
     private Set<ApiRole> resolveApiRoles(Set<ApiRoleName> names) {
-        var found = apiRoles.findAllById(names);
+        List<ApiRole> found = apiRoles.findAllById(names);
         if (found.size() != names.size()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Unknown API role");
         }
@@ -154,14 +168,6 @@ public class AdminUserService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found"));
     }
 
-    private Account actor(Authentication authentication) {
-        if (!(authentication.getPrincipal() instanceof AccountPrincipal principal)) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authentication required");
-        }
-        return accounts.findById(principal.id())
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Account not found"));
-    }
-
     private void applyName(Person person, String firstName, String lastName, String middleName) {
         person.setFirstName(firstName.trim());
         person.setLastName(lastName.trim());
@@ -171,8 +177,10 @@ public class AdminUserService {
     private UserResponse response(Account account) {
         Person person = account.getPerson();
         OrganizationalRole role = person.getOrganizationalRole();
-        Set<ApiRoleName> roles = account.getRoles().stream().map(ApiRole::getName)
-                .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+        Set<ApiRoleName> roles = new LinkedHashSet<>();
+        for (ApiRole apiRole : account.getRoles()) {
+            roles.add(apiRole.getName());
+        }
         return new UserResponse(account.getId(), person.getId(), person.getFirstName(),
                 person.getLastName(), person.getMiddleName(), role.getId(), role.getName(),
                 account.getEmail(), roles, account.isEnabled(), account.isPasswordChangeRequired(),
@@ -180,7 +188,7 @@ public class AdminUserService {
     }
 
     private String normalizeEmail(String email) {
-        return email.trim().toLowerCase(java.util.Locale.ROOT);
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     private void checkPage(int page, int size) {
@@ -191,7 +199,7 @@ public class AdminUserService {
     }
 
     private void validatePassword(String password) {
-        if (!password.matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,100}$")) {
+        if (!PasswordPolicy.isValid(password) || password.length() > 100) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     "Temporary password must contain upper/lower case letters and a digit");
         }
@@ -201,11 +209,15 @@ public class AdminUserService {
         String all = LOWER + UPPER + DIGITS + SYMBOLS;
         StringBuilder value = new StringBuilder();
         value.append(random(LOWER)).append(random(UPPER)).append(random(DIGITS)).append(random(SYMBOLS));
-        while (value.length() < 14) value.append(random(all));
+        while (value.length() < 14) {
+            value.append(random(all));
+        }
         char[] chars = value.toString().toCharArray();
         for (int i = chars.length - 1; i > 0; i--) {
             int j = RANDOM.nextInt(i + 1);
-            char swap = chars[i]; chars[i] = chars[j]; chars[j] = swap;
+            char swap = chars[i];
+            chars[i] = chars[j];
+            chars[j] = swap;
         }
         return new String(chars);
     }

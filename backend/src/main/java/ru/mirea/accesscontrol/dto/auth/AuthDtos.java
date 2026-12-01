@@ -2,9 +2,9 @@ package ru.mirea.accesscontrol.dto.auth;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import java.util.Set;
 import java.util.UUID;
+import ru.mirea.accesscontrol.validation.ValidPassword;
 
 public final class AuthDtos {
     private AuthDtos() {
@@ -23,11 +23,7 @@ public final class AuthDtos {
 
     public record PasswordRequest(
             @NotBlank String currentPassword,
-            @NotBlank
-            @Pattern(
-                    regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}$",
-                    message = "password must be at least 8 characters and contain upper, lower and digit")
-            String newPassword) {
+            @NotBlank @ValidPassword String newPassword) {
     }
 
     public record TokenResponse(

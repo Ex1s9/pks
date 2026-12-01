@@ -8,12 +8,15 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.mirea.accesscontrol.domain.Account;
+import ru.mirea.accesscontrol.domain.ApiRole;
 import ru.mirea.accesscontrol.domain.Person;
 import ru.mirea.accesscontrol.domain.RefreshSession;
 import ru.mirea.accesscontrol.dto.auth.AuthDtos;
@@ -22,6 +25,7 @@ import ru.mirea.accesscontrol.repository.AccountRepository;
 import ru.mirea.accesscontrol.repository.RefreshSessionRepository;
 import ru.mirea.accesscontrol.security.AccountPrincipal;
 import ru.mirea.accesscontrol.security.JwtService;
+import ru.mirea.accesscontrol.validation.PasswordPolicy;
 
 @Service
 public class AuthService {
@@ -72,7 +76,9 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), account.getPasswordHash())) {
             int attempts = account.getFailedLoginAttempts() + 1;
             account.setFailedLoginAttempts(attempts);
-            if (attempts >= 5) account.setLockedUntil(now.plus(15, ChronoUnit.MINUTES));
+            if (attempts >= 5) {
+                account.setLockedUntil(now.plus(15, ChronoUnit.MINUTES));
+            }
             audit.write(account, "LOGIN_FAILURE", "Invalid password");
             throw unauthorized("Invalid email or password");
         }
@@ -92,17 +98,23 @@ public class AuthService {
             throw unauthorized("Refresh token is expired or revoked");
         }
         Account account = old.getAccount();
-        if (!account.isEnabled()) throw unauthorized("Account is disabled");
+        if (!account.isEnabled()) {
+            throw unauthorized("Account is disabled");
+        }
         old.setRevokedAt(now);
         return issueTokens(account, userAgent, ipAddress);
     }
 
     @Transactional
     public void logout(String rawToken) {
-        sessions.findByTokenHash(hash(rawToken)).ifPresent(session -> {
-            if (session.getRevokedAt() == null) session.setRevokedAt(Instant.now());
-            audit.write(session.getAccount(), "LOGOUT", "Refresh session revoked");
-        });
+        RefreshSession session = sessions.findByTokenHash(hash(rawToken)).orElse(null);
+        if (session == null) {
+            return;
+        }
+        if (session.getRevokedAt() == null) {
+            session.setRevokedAt(Instant.now());
+        }
+        audit.write(session.getAccount(), "LOGOUT", "Refresh session revoked");
     }
 
     @Transactional(readOnly = true)
@@ -115,7 +127,7 @@ public class AuthService {
     @Transactional
     public void changePassword(
             AccountPrincipal principal, AuthDtos.PasswordRequest request) {
-        if (!request.newPassword().matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}$")) {
+        if (!PasswordPolicy.isValid(request.newPassword())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Password does not meet policy");
         }
         Account account = accounts.findById(principal.id())
@@ -147,13 +159,16 @@ public class AuthService {
 
     private AuthDtos.UserResponse user(Account account) {
         Person person = account.getPerson();
-        String name = (person.getLastName() + " " + person.getFirstName()
-                + (person.getMiddleName() == null ? "" : " " + person.getMiddleName())).trim();
-        var roles = account.getRoles().stream()
-                .map(role -> role.getName().name())
-                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        String name = person.getLastName() + " " + person.getFirstName();
+        if (person.getMiddleName() != null) {
+            name += " " + person.getMiddleName();
+        }
+        Set<String> roles = new LinkedHashSet<>();
+        for (ApiRole role : account.getRoles()) {
+            roles.add(role.getName().name());
+        }
         return new AuthDtos.UserResponse(
-                account.getId(), account.getEmail(), name, roles, account.isPasswordChangeRequired());
+                account.getId(), account.getEmail(), name.trim(), roles, account.isPasswordChangeRequired());
     }
 
     private String randomToken() {

@@ -9,20 +9,22 @@ import java.time.Instant;
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.StringTokenizer;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.stream.Collectors;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVPrinter;
 import org.apache.commons.csv.CSVRecord;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -33,13 +35,14 @@ import ru.mirea.accesscontrol.domain.Account;
 import ru.mirea.accesscontrol.domain.RequestPriority;
 import ru.mirea.accesscontrol.domain.RequestStatus;
 import ru.mirea.accesscontrol.domain.Zone;
+import ru.mirea.accesscontrol.dto.request.RequestDtos.ImportMode;
 import ru.mirea.accesscontrol.dto.request.RequestDtos.ImportPreview;
 import ru.mirea.accesscontrol.dto.request.RequestDtos.ImportResult;
 import ru.mirea.accesscontrol.dto.request.RequestDtos.ImportRowError;
-import ru.mirea.accesscontrol.dto.request.RequestDtos.ImportMode;
 import ru.mirea.accesscontrol.error.ApiException;
 import ru.mirea.accesscontrol.repository.AccessRequestRepository;
 import ru.mirea.accesscontrol.repository.ZoneRepository;
+import ru.mirea.accesscontrol.security.CurrentAccountService;
 
 @Service
 public class RequestCsvService {
@@ -51,15 +54,17 @@ public class RequestCsvService {
     private final ZoneRepository zones;
     private final RequestService requestService;
     private final AuditService audit;
+    private final CurrentAccountService currentAccount;
     private final Map<String, PreviewEntry> previews = new ConcurrentHashMap<>();
 
     public RequestCsvService(
             AccessRequestRepository requests, ZoneRepository zones,
-            RequestService requestService, AuditService audit) {
+            RequestService requestService, AuditService audit, CurrentAccountService currentAccount) {
         this.requests = requests;
         this.zones = zones;
         this.requestService = requestService;
         this.audit = audit;
+        this.currentAccount = currentAccount;
     }
 
     @Transactional(readOnly = true)
@@ -67,19 +72,21 @@ public class RequestCsvService {
             String search, Long zoneId, RequestStatus status, Boolean urgent,
             RequestPriority priority, String tag, Boolean archived, Integer accessDaysMin,
             Integer accessDaysMax, String accessDaysOp, Integer accessDaysValue) {
-        var spec = requestService.buildSpecification(
+        Specification<AccessRequest> spec = requestService.buildSpecification(
                 search, zoneId, status, urgent, priority, tag, archived,
                 accessDaysMin, accessDaysMax, accessDaysOp, accessDaysValue);
         StringWriter output = new StringWriter();
         try (CSVPrinter csv = new CSVPrinter(output,
                 CSVFormat.DEFAULT.builder().setHeader(HEADERS).get())) {
             for (AccessRequest request : requests.findAll(spec, Sort.by("createdAt").descending())) {
+                List<String> zoneNames = new ArrayList<>();
+                for (Zone zone : request.getZones()) {
+                    zoneNames.add(zone.getName());
+                }
                 csv.printRecord(
                         request.getCode(), request.getJustification(), request.getStatus(),
                         request.getAccessDays(), request.isUrgent(),
-                        request.getZones().stream().map(Zone::getName).sorted()
-                                .collect(Collectors.joining("|")),
-                        request.getTags().stream().sorted().collect(Collectors.joining("|")));
+                        joinSorted(zoneNames), joinSorted(new ArrayList<>(request.getTags())));
             }
         } catch (IOException ex) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not create CSV");
@@ -115,7 +122,7 @@ public class RequestCsvService {
         if (!parsed.errors().isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Preview contains invalid rows");
         }
-        Account actor = requestService.actor(authentication);
+        Account actor = currentAccount.get(authentication);
         int created = 0;
         int updated = 0;
         List<ImportRowError> errors = new ArrayList<>();
@@ -144,7 +151,11 @@ public class RequestCsvService {
                 request = requests.save(request);
                 audit.write(actor, "REQUEST_IMPORT", "ACCESS_REQUEST", request.getId(),
                         (isNew ? "Imported " : "Updated from import ") + request.getCode());
-                if (isNew) created++; else updated++;
+                if (isNew) {
+                    created++;
+                } else {
+                    updated++;
+                }
             } catch (RuntimeException ex) {
                 errors.add(new ImportRowError(row.row(), "Could not apply row"));
             }
@@ -179,7 +190,7 @@ public class RequestCsvService {
 
     private ImportRow parseRow(CSVRecord record) {
         String code = record.get("code").trim();
-        if (!code.isEmpty() && (code.length() > 64 || !code.matches("[A-Za-z0-9_-]+"))) {
+        if (!isValidCode(code)) {
             throw new IllegalArgumentException("Invalid code");
         }
         String justification = record.get("justification").trim();
@@ -202,33 +213,68 @@ public class RequestCsvService {
             throw new IllegalArgumentException("urgent must be true or false");
         }
         Set<String> zoneNames = split(record.get("zones"));
-        if (zoneNames.isEmpty()) throw new IllegalArgumentException("At least one zone is required");
+        if (zoneNames.isEmpty()) {
+            throw new IllegalArgumentException("At least one zone is required");
+        }
         Set<Zone> rowZones = new LinkedHashSet<>();
         for (String name : zoneNames) {
             rowZones.add(zones.findByNameIgnoreCase(name)
                     .orElseThrow(() -> new IllegalArgumentException("Unknown zone: " + name)));
         }
-        Set<String> tags = split(record.get("tags")).stream()
-                .map(value -> value.toLowerCase(Locale.ROOT))
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-        if (tags.size() > 50 || tags.stream().anyMatch(value -> value.length() > 64)) {
+        Set<String> tags = new LinkedHashSet<>();
+        for (String tag : split(record.get("tags"))) {
+            String normalizedTag = tag.toLowerCase(Locale.ROOT);
+            if (normalizedTag.length() > 64) {
+                throw new IllegalArgumentException("Invalid tags");
+            }
+            tags.add(normalizedTag);
+        }
+        if (tags.size() > 50) {
             throw new IllegalArgumentException("Invalid tags");
         }
         return new ImportRow(record.getRecordNumber() + 1, code, justification, status,
                 accessDays, Boolean.parseBoolean(urgentText), rowZones, tags);
     }
 
+    private boolean isValidCode(String code) {
+        if (code.length() > 64) {
+            return false;
+        }
+        for (char character : code.toCharArray()) {
+            boolean letter = (character >= 'a' && character <= 'z')
+                    || (character >= 'A' && character <= 'Z');
+            boolean digit = character >= '0' && character <= '9';
+            if (!letter && !digit && character != '_' && character != '-') {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private Set<String> split(String value) {
-        return Arrays.stream(value.split("\\|"))
-                .map(String::trim).filter(part -> !part.isEmpty())
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<String> result = new LinkedHashSet<>();
+        StringTokenizer parts = new StringTokenizer(value, "|");
+        while (parts.hasMoreTokens()) {
+            String part = parts.nextToken().trim();
+            if (!part.isEmpty()) {
+                result.add(part);
+            }
+        }
+        return result;
+    }
+
+    private String joinSorted(List<String> values) {
+        Collections.sort(values);
+        return String.join("|", values);
     }
 
     private String nextCode() {
         String prefix = "REQ-" + Year.now().getValue() + "-";
         for (int i = 0; i < 20; i++) {
             String code = prefix + "%06d".formatted(ThreadLocalRandom.current().nextInt(1_000_000));
-            if (!requests.existsByCode(code)) return code;
+            if (!requests.existsByCode(code)) {
+                return code;
+            }
         }
         throw new ApiException(HttpStatus.CONFLICT, "Could not allocate request code");
     }

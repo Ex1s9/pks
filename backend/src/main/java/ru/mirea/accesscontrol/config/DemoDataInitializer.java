@@ -2,10 +2,10 @@ package ru.mirea.accesscontrol.config;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -86,49 +86,57 @@ public class DemoDataInitializer implements ApplicationRunner {
     }
 
     private ApiRole apiRole(ApiRoleName name) {
-        return apiRoles.findById(name).orElseGet(() -> {
-            ApiRole role = new ApiRole();
-            role.setName(name);
-            return apiRoles.save(role);
-        });
+        ApiRole role = apiRoles.findById(name).orElse(null);
+        if (role != null) {
+            return role;
+        }
+        role = new ApiRole();
+        role.setName(name);
+        return apiRoles.save(role);
     }
 
     private OrganizationalRole organizationalRole(String name) {
-        return organizationalRoles.findByNameIgnoreCase(name).orElseGet(() -> {
-            OrganizationalRole role = new OrganizationalRole();
-            role.setName(name);
-            return organizationalRoles.save(role);
-        });
+        OrganizationalRole role = organizationalRoles.findByNameIgnoreCase(name).orElse(null);
+        if (role != null) {
+            return role;
+        }
+        role = new OrganizationalRole();
+        role.setName(name);
+        return organizationalRoles.save(role);
     }
 
     private Account account(
             String email, String firstName, String lastName, OrganizationalRole organizationalRole,
             ApiRole apiRole, String password) {
-        return accounts.findByEmailIgnoreCase(email).orElseGet(() -> {
-            Person person = new Person();
-            person.setFirstName(firstName);
-            person.setLastName(lastName);
-            person.setOrganizationalRole(organizationalRole);
-            people.save(person);
-            Account account = new Account();
-            account.setPerson(person);
-            account.setEmail(email);
-            account.setPasswordHash(passwordEncoder.encode(password));
-            account.setEnabled(true);
-            account.setPasswordChangeRequired(true);
-            account.setRoles(Set.of(apiRole));
-            return accounts.save(account);
-        });
+        Account account = accounts.findByEmailIgnoreCase(email).orElse(null);
+        if (account != null) {
+            return account;
+        }
+        Person person = new Person();
+        person.setFirstName(firstName);
+        person.setLastName(lastName);
+        person.setOrganizationalRole(organizationalRole);
+        people.save(person);
+        account = new Account();
+        account.setPerson(person);
+        account.setEmail(email);
+        account.setPasswordHash(passwordEncoder.encode(password));
+        account.setEnabled(true);
+        account.setPasswordChangeRequired(true);
+        account.setRoles(Set.of(apiRole));
+        return accounts.save(account);
     }
 
     private Zone zone(String name, ZoneType type) {
-        return zones.findByNameIgnoreCase(name).orElseGet(() -> {
-            Zone zone = new Zone();
-            zone.setName(name);
-            zone.setType(type);
-            zone.setEnabled(true);
-            return zones.save(zone);
-        });
+        Zone zone = zones.findByNameIgnoreCase(name).orElse(null);
+        if (zone != null) {
+            return zone;
+        }
+        zone = new Zone();
+        zone.setName(name);
+        zone.setType(type);
+        zone.setEnabled(true);
+        return zones.save(zone);
     }
 
     private void request(
