@@ -1,3 +1,4 @@
+import './analytics.css'
 import { useCallback } from 'react'
 import { analyticsApi } from '../../../entities/analytics'
 import { requestLabels } from '../../../entities/request'

@@ -1,0 +1,122 @@
+.app-header{
+  height: 68px;
+  background: #17324d;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.logo{
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.logo span{
+  font-weight: 500;
+  margin-left: .5rem;
+}
+.account{
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.account span{
+  display: grid;
+  text-align: right;
+}
+.account small{
+  color: #c3d0da;
+}
+.menu-button{
+  display: none;
+  background: transparent;
+  color: #fff;
+  border: 0;
+  font-size: 1.3rem;
+}
+.layout{
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: calc(100dvh - 68px);
+}
+aside{
+  background: #fff;
+  border-right: 1px solid var(--border);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.main-nav{
+  display: grid;
+  gap: .4rem;
+}
+.main-nav a{
+  text-align: left;
+  padding: .85rem;
+  border-radius: 8px;
+  color: #364f63;
+  text-decoration: none;
+}
+.main-nav a:hover{
+  background: #f1f7f9;
+}
+.main-nav a.active{
+  background: #dff1f3;
+  color: #075c6d;
+  font-weight: 700;
+}
+.role{
+  margin-top: auto;
+  border-top: 1px solid #e0e6eb;
+  padding-top: 1rem;
+  font-size: .78rem;
+  color: var(--muted);
+}
+.content{
+  padding: 2rem;
+  min-width: 0;
+  max-width: 1600px;
+  width: 100%;
+  margin: 0 auto;
+  align-self: start;
+}
+@media (max-width: 720px){
+  .app-header{
+    padding: .6rem;
+    height: 60px;
+  }
+  .menu-button{
+    display: block;
+  }
+  .logo span, .account span{
+    display: none;
+  }
+  .layout{
+    display: block;
+    min-height: calc(100dvh - 60px);
+  }
+  aside{
+    position: fixed;
+    z-index: 30;
+    top: 60px;
+    bottom: 0;
+    left: -240px;
+    width: 220px;
+    transition: left .2s;
+    box-shadow: 5px 0 20px #10263833;
+  }
+  aside.open{
+    left: 0;
+  }
+  .content{
+    padding: 1rem;
+  }
+}

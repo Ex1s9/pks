@@ -1,3 +1,4 @@
+import './details.css'
 import { useCallback, useState } from 'react'
 import { requestApi, requestLabels } from '../../../entities/request'
 import { useAuth } from '../../../entities/session'

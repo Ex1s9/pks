@@ -1,3 +1,4 @@
+import './audit.css'
 import { useCallback, useState } from 'react'
 import { auditApi } from '../../../entities/audit'
 import { formatDate } from '../../../shared/lib/format'

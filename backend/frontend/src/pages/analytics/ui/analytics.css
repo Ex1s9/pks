@@ -1,0 +1,24 @@
+.group-grid{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.group-grid h2{
+  font-size: 1.1rem;
+  margin-top: 0;
+}
+.metric{
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .65rem 0;
+  border-bottom: 1px solid #e4eaee;
+}
+.metric:last-child{
+  border-bottom: 0;
+}
+@media (max-width: 1050px){
+  .group-grid{
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,3 +1,4 @@
+import './notes.css'
 import { useCallback, useState } from 'react'
 import { requestApi } from '../../../entities/request'
 import { useResource } from '../../../shared/lib/use-resource'

@@ -1,0 +1,36 @@
+.request-notes{
+  margin-top: 1.5rem;
+}
+.note-add{
+  display: flex;
+  gap: .5rem;
+  align-items: flex-start;
+}
+.notes{
+  display: grid;
+  gap: .6rem;
+  margin-top: .8rem;
+}
+.note{
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: .85rem;
+}
+.note.pinned{
+  border-color: #e2aa3d;
+  background: #fffaf0;
+}
+.note > div:first-child{
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.note p{
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px){
+  .note-add{
+    display: grid;
+  }
+}

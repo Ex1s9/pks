@@ -1,3 +1,4 @@
+import './import.css'
 import { useState } from 'react'
 import { requestApi } from '../../../entities/request'
 import { ErrorBox } from '../../../shared/ui'

@@ -1,0 +1,22 @@
+.import-panel{
+  display: grid;
+  gap: 1rem;
+}
+.summary-line{
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.ok{
+  color: #17673d;
+}
+.bad{
+  color: #a52929;
+}
+.row-errors{
+  background: #fff0f0;
+  padding: .7rem;
+  max-height: 180px;
+  overflow: auto;
+  border-radius: 8px;
+}

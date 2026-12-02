@@ -1,3 +1,4 @@
+import './auth.css'
 import { useState } from 'react'
 import { useAuth } from '../../../entities/session'
 import { ErrorBox } from '../../../shared/ui'

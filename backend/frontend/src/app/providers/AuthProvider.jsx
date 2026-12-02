@@ -43,14 +43,9 @@ export function AuthProvider({ children }) {
 
   async function logout() {
     const { refreshToken } = getStoredTokens()
-    try {
-      if (refreshToken) await sessionApi.logout(refreshToken)
-    } catch {
-      // Local logout must also work when the server is unavailable.
-    } finally {
-      setTokens(null)
-      setUser(null)
-    }
+    if (refreshToken) await sessionApi.logout(refreshToken).catch(() => null)
+    setTokens(null)
+    setUser(null)
   }
 
   async function changePassword(currentPassword, newPassword) {

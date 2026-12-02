@@ -1,3 +1,4 @@
+import './zones.css'
 import { useCallback, useState } from 'react'
 import { useAuth } from '../../../entities/session'
 import { zoneApi, zoneLabels } from '../../../entities/zone'
