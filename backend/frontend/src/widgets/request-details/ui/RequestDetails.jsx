@@ -27,8 +27,7 @@ export function RequestDetails({ id, onClose, reload }) {
   }
 
   if (loading) return <Loading />
-  if (error) return <ErrorBox error={error} />
-  if (!item) return <EmptyState>Заявка не найдена</EmptyState>
+  if (!item) return error ? <ErrorBox error={error} /> : <EmptyState>Заявка не найдена</EmptyState>
   const fields = [
     ['Код', item.code], ['Статус', requestLabels[item.status]],
     ['Приоритет', requestLabels[item.priority]], ['Срок', `${item.accessDays} дн.`],
@@ -38,6 +37,7 @@ export function RequestDetails({ id, onClose, reload }) {
   ]
 
   return <>
+    <ErrorBox error={error} />
     <div className="details">
       {fields.map(([label, value]) => <div key={label}><small>{label}</small><strong>{value}</strong></div>)}
     </div>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { startResourceLoad } from './resource'
 
 export function useResource(loader) {
   const [data, setData] = useState(null)
@@ -8,23 +9,13 @@ export function useResource(loader) {
   const reload = useCallback(() => setVersion(value => value + 1), [])
 
   useEffect(() => {
-    const controller = new AbortController()
-    let active = true
     setLoading(true)
     setError(null)
-
-    Promise.resolve().then(() => loader(controller.signal)).then(result => {
-      if (active) setData(result)
-    }).catch(reason => {
-      if (active) setError(reason)
-    }).finally(() => {
-      if (active) setLoading(false)
+    return startResourceLoad(loader, {
+      onSuccess: setData,
+      onError: setError,
+      onSettled: () => setLoading(false),
     })
-
-    return () => {
-      active = false
-      controller.abort()
-    }
   }, [loader, version])
 
   return { data, error, loading, reload, setError }
